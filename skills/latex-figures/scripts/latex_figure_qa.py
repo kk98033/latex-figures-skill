@@ -266,6 +266,21 @@ def run_static_qa(tex_path: Path) -> QAResult:
             "Found '\\resizebox': prefer designing directly to the venue column width so fonts remain uniform."
         )
 
+    # v1.1.0 Top-Venue Hygiene Checks
+    if re.search(r"batch\s+axis\s+omitted", clean_text, flags=re.IGNORECASE):
+        qa.warnings.append(
+            "Found leaked meta-rule text ('batch axis omitted'): omit the batch axis silently without printing the rule in the figure."
+        )
+    if re.search(r"[\^_]\{[^}]*\\frac\b", clean_text):
+        qa.warnings.append(
+            "Found '\\frac' inside a superscript/subscript: prefer compact inline slash notation (e.g., '^{-1/2}') for crisp legibility."
+        )
+    tikz_bodies = re.findall(r"\\begin\{tikzpicture\}.*?\\end\{tikzpicture\}", clean_text, flags=re.DOTALL)
+    if any(re.search(r"\bB\s*(?:\{\\times\}|\\times)", body) for body in tikz_bodies):
+        qa.warnings.append(
+            "Found explicit batch axis 'B \\times' inside tikzpicture: omit batch dimension 'B' for single-sample academic notation."
+        )
+
     if r"\documentclass" not in clean_text:
         qa.info.append("Snippet mode detected (no \\documentclass): ready for \\input{} inside a main LaTeX document.")
 

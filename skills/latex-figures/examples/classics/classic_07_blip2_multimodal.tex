@@ -1,0 +1,309 @@
+% ============================================================================
+% Classic Example 07 (Complex — Multimodal VLM): BLIP-2 (Refined)
+% Reference: Li et al., "BLIP-2: Bootstrapping Language-Image Pre-training with
+%            Frozen Image Encoders and Large Language Models", ICML 2023 (arXiv:2301.12597)
+% ============================================================================
+\documentclass[tikz,border=4pt]{standalone}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+\definecolor{acInk}{HTML}{232B35}
+\definecolor{acMuted}{HTML}{5A6577}
+\definecolor{acPaper}{HTML}{F7F8FA}
+\definecolor{acBorder}{HTML}{B5BECB}
+\definecolor{acFrozenFill}{HTML}{D8E7F6} \definecolor{acFrozenEdge}{HTML}{2B5C8F} % Cool Ice Blue = Frozen
+\definecolor{acTrainFill}{HTML}{FAF1DA}  \definecolor{acTrainEdge}{HTML}{B27B22}  % Warm Cream = Trainable
+\definecolor{acSageFill}{HTML}{E6F2ED}   \definecolor{acSageEdge}{HTML}{2C6E58}
+\definecolor{acCoralFill}{HTML}{FBECE6}  \definecolor{acCoralEdge}{HTML}{B55231}
+\definecolor{acLavFill}{HTML}{EFEBF7}    \definecolor{acLavEdge}{HTML}{614E91}
+
+% Crisp Snowflake Icon at (#1) indicating Frozen Backbone
+\providecommand{\snowflake}[1]{%
+  \begin{scope}[shift={(#1)}]
+    \foreach \ang in {0,60,120}{%
+      \draw[acFrozenEdge, line width=0.55pt] (\ang:0.12) -- (\ang+180:0.12);
+    }
+    \fill[white, draw=acFrozenEdge, line width=0.35pt] (0,0) circle (0.032);
+  \end{scope}%
+}
+
+% Persistent Colored-Square Learned Query Strip (32 Queries) at (#1)
+\providecommand{\querystrip}[2]{%
+  \begin{scope}[shift={(#1)}]
+    \filldraw[fill=white, draw=acTrainEdge, line width=0.55pt, rounded corners=2pt]
+      (-0.74,-0.14) rectangle (0.74,0.14);
+    \filldraw[fill=acCoralFill, draw=acCoralEdge, line width=0.4pt] (-0.62,-0.075) rectangle (-0.45,0.075);
+    \filldraw[fill=acTrainFill, draw=acTrainEdge, line width=0.4pt] (-0.38,-0.075) rectangle (-0.21,0.075);
+    \node[font=\tiny, text=acMuted] at (0.0,0.0) {$\cdots$};
+    \filldraw[fill=acSageFill, draw=acSageEdge, line width=0.4pt]   (0.21,-0.075) rectangle (0.38,0.075);
+    \filldraw[fill=acFrozenFill, draw=acFrozenEdge, line width=0.4pt](0.45,-0.075) rectangle (0.62,0.075);
+    \coordinate (#2-w) at (-0.74,0);
+    \coordinate (#2-e) at ( 0.74,0);
+    \coordinate (#2-n) at ( 0.0, 0.14);
+    \coordinate (#2-s) at ( 0.0,-0.14);
+  \end{scope}%
+}
+
+% 4x4 Binary Self-Attention Mask Matrix (Q/T quadrants) at (#1), #2=mode (1=ITC, 2=ITG, 3=ITM)
+\providecommand{\attnmask}[2]{%
+  \begin{scope}[shift={(#1)}]
+    \foreach \r in {0,1,2,3}{%
+      \foreach \c in {0,1,2,3}{%
+        \def\mcol{white}%
+        \ifnum#2=1 % ITC: Uni-modal
+          \ifnum\r<2 \ifnum\c>1 \def\mcol{acInk!55}\fi\fi
+          \ifnum\r>1 \ifnum\c<2 \def\mcol{acInk!55}\fi\fi
+        \fi
+        \ifnum#2=2 % ITG: Multi-modal Causal
+          \ifnum\r<2 \ifnum\c>1 \def\mcol{acInk!55}\fi\fi
+          \ifnum\r=2 \ifnum\c=3 \def\mcol{acInk!55}\fi\fi
+        \fi
+        \filldraw[fill=\mcol, draw=acBorder, line width=0.35pt]
+          (\c*0.20, 0.60-\r*0.20) rectangle (\c*0.20+0.20, 0.80-\r*0.20);
+      }
+    }
+    \draw[acInk, line width=0.55pt] (0,0) rectangle (0.80,0.80);
+    \draw[acCoralEdge, line width=0.45pt] (0.40,0)--(0.40,0.80) (0,0.40)--(0.80,0.40);
+    \node[font=\sffamily\tiny, text=acMuted] at (0.20, 0.90) {Q};
+    \node[font=\sffamily\tiny, text=acMuted] at (0.60, 0.90) {T};
+    \node[font=\sffamily\tiny, text=acMuted] at (-0.12, 0.60) {Q};
+    \node[font=\sffamily\tiny, text=acMuted] at (-0.12, 0.20) {T};
+  \end{scope}%
+}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  blk/.style={
+    rectangle, rounded corners=2pt, line width=0.6pt,
+    align=center, inner xsep=3.8pt, inner ysep=2.6pt,
+    minimum width=23mm, minimum height=5.6mm, text=acInk, font=\sffamily\tiny\bfseries
+  },
+  obj/.style={
+    rectangle, rounded corners=2.2pt, line width=0.6pt,
+    align=center, inner xsep=4pt, inner ysep=2.2pt,
+    minimum width=14mm, minimum height=5.0mm,
+    fill=acCoralFill, draw=acCoralEdge, text=acCoralEdge, font=\sffamily\tiny\bfseries
+  },
+  panel/.style={
+    rectangle, rounded corners=3.5pt, draw=acBorder,
+    fill=acPaper, densely dashed, line width=0.55pt, inner sep=6.5pt
+  },
+  arr/.style={-{Stealth[length=1.7mm,width=1.15mm]}, line width=0.68pt, draw=acInk},
+  carr/.style={-{Stealth[length=1.6mm,width=1.1mm]}, line width=0.65pt, draw=acCoralEdge},
+  darr/.style={-{Stealth[length=1.55mm,width=1.05mm]}, line width=0.6pt, densely dashed, draw=acMuted},
+  dim/.style={font=\sffamily\tiny, text=acMuted}
+]
+
+  % ==========================================================================
+  % (a) STAGE 1: VISION-LANGUAGE REPRESENTATION LEARNING (y = 0.0 .. 5.3)
+  % ==========================================================================
+  % Input image thumbnail
+  \begin{scope}[shift={(0.08, 2.10)}]
+    \filldraw[fill=acFrozenFill!40!white, draw=acInk, line width=0.6pt, rounded corners=1pt] (0,0) rectangle (1.12,1.12);
+    \fill[acTrainFill] (0.82,0.84) circle (0.14);
+    \fill[acSageEdge!55] (0.04,0.04)--(0.44,0.60)--(0.80,0.04)--cycle;
+    \fill[acFrozenEdge!55] (0.48,0.04)--(0.80,0.46)--(1.08,0.04)--cycle;
+    \coordinate (s1_img_e) at (1.12,0.56);
+    \node[below=0.8mm, dim, text=acInk] (s1_img_l) at (0.56,0) {Input Image};
+  \end{scope}
+
+  % Frozen Image Encoder (converging trapezoid with snowflake cleanly centered inside top-left)
+  \filldraw[fill=acFrozenFill, draw=acFrozenEdge, line width=0.65pt, rounded corners=1.5pt]
+    (1.75, 1.97) -- (2.98, 2.21) -- (2.98, 3.11) -- (1.75, 3.35) -- cycle;
+  \snowflake{2.00, 3.07}
+  \node[align=center, font=\sffamily\tiny\bfseries, text=acFrozenEdge] at (2.40, 2.63) {Image\\Encoder\\(ViT)};
+  \draw[arr] (s1_img_e) -- (1.75, 2.66);
+
+  % Q-Former Dual-Tower Backdrop (Trainable Warm Cream; header centered cleanly between towers!)
+  \filldraw[fill=acTrainFill!65!white, draw=acTrainEdge, line width=0.7pt, rounded corners=3pt]
+    (3.52, 0.84) rectangle (11.93, 4.28);
+  \node[font=\sffamily\scriptsize\bfseries, text=acTrainEdge] at (7.725, 4.06)
+    {Q-Former ($N{=}12$, 188M)};
+
+  % Image Transformer Tower (Left inside Q-Former, wrapped in xN frame)
+  \node[blk, fill=acCoralFill, draw=acCoralEdge, minimum height=10.0mm] (q_sa_l) at (5.35, 1.56) {Shared Self-Attn};
+  \node[blk, fill=acFrozenFill!65!white, draw=acFrozenEdge] (q_ca) at (5.35, 2.66) {Cross-Attention\\[-1pt]\tiny\normalfont (every other block)};
+  \node[blk, fill=acLavFill, draw=acLavEdge] (q_ffn_l) at (5.35, 3.52) {Image FFN};
+  \draw[acTrainEdge!80, line width=0.5pt, rounded corners=2pt] (4.06,0.98) rectangle (6.64,3.88);
+  \node[font=\sffamily\tiny\bfseries, text=acTrainEdge] at (3.79, 3.52) {$\times N$};
+
+  % Text Transformer Tower (Right inside Q-Former, wrapped in xN frame)
+  \node[blk, fill=acCoralFill, draw=acCoralEdge, minimum height=10.0mm] (q_sa_r) at (10.10, 1.56) {Shared Self-Attn};
+  \node[blk, fill=acSageFill, draw=acSageEdge]   (q_ffn_r) at (10.10, 3.52) {Text FFN};
+  \draw[acTrainEdge!80, line width=0.5pt, rounded corners=2pt] (8.82,0.98) rectangle (11.38,3.88);
+  \node[font=\sffamily\tiny\bfseries, text=acTrainEdge] at (11.66, 3.52) {$\times N$};
+
+  % 3 Explicit Mode-Controlled Interaction Bridges (spacious +0.39 / 0 / -0.35 separation!)
+  \draw[{Stealth[length=1.2mm]}-{Stealth[length=1.2mm]}, acCoralEdge, line width=0.65pt]
+    ($(q_sa_l.east)+(0, 0.39)$) -- ($(q_sa_r.west)+(0, 0.39)$)
+    node[midway, above=1.0pt, font=\sffamily\tiny, text=acCoralEdge] {Bi-dir.\ (ITM)};
+  \draw[-{Stealth[length=1.3mm]}, acInk, line width=0.65pt]
+    (q_sa_l.east) -- (q_sa_r.west)
+    node[midway, above=0.8pt, font=\sffamily\tiny, text=acInk] {Causal (ITG)};
+  \draw[densely dashed, acMuted, line width=0.6pt]
+    ($(q_sa_l.east)+(0,-0.35)$) -- ($(q_sa_r.west)+(0,-0.35)$)
+    node[midway, fill=acTrainFill!65!white, inner sep=0.6pt, font=\sffamily\tiny\bfseries, text=acCoralEdge] {$\times$}
+    node[midway, below=1.8pt, font=\sffamily\tiny, text=acMuted] {Uni-modal (ITC)};
+
+  % Stage 1 Inputs below Q-Former
+  \querystrip{5.35, 0.38}{q_in}
+  \node[below=0.5mm of q_in-s, dim, text=acInk] (qin_lbl) {Learned Queries ($32{\times}768$)};
+  \node[blk, fill=white, draw=acInk!70, minimum width=22mm, minimum height=4.8mm] (txt_in) at (10.10, 0.38)
+    {\normalfont\tiny \texttt{[CLS]} / \texttt{[DEC]} + Text};
+  \draw[arr] (q_in-n) -- (q_sa_l.south);
+  \draw[arr] (q_sa_l.north) -- (q_ca.south);
+  \draw[arr] (q_ca.north) -- (q_ffn_l.south);
+  \draw[arr, draw=acFrozenEdge] (2.98, 2.66) -- (q_ca.west);
+  \draw[arr] (txt_in.north) -- (q_sa_r.south);
+  \draw[arr] (q_sa_r.north) -- (q_ffn_r.south);
+
+  % Stage 1 Wired Outputs -> ITM, ITC (paired!), ITG (NO dead-end outputs!)
+  \querystrip{5.35, 4.58}{q_out}
+  \node[blk, fill=acSageFill!60!white, draw=acSageEdge, minimum width=18mm, minimum height=4.4mm] (t_out) at (10.10, 4.58)
+    {\normalfont\tiny Text Repr.\ $\mathbf{t}$};
+  \draw[arr] (q_ffn_l.north) -- (q_out-s);
+  \draw[arr] (q_ffn_r.north) -- (t_out.south);
+
+  \node[obj] (o_itm) at (5.35, 5.30) {ITM};
+  \node[obj] (o_itc) at (7.72, 5.30) {ITC};
+  \node[obj] (o_itg) at (10.10, 5.30) {ITG};
+  \draw[carr] (q_out-n) -- (o_itm.south);
+  \draw[carr] (q_out-e) -| ($(o_itc.south)+(-0.22,0)$);
+  \draw[carr] (t_out.west) -| ($(o_itc.south)+( 0.22,0)$);
+  \draw[carr] (t_out.north) -- (o_itg.south);
+
+  % Right Side of Stage 1: Clean Inset Card with 3 Binary Self-Attention Mask Matrices + Swatch Legend
+  \begin{scope}[shift={(13.05, 0.99)}]
+    \node[font=\sffamily\tiny\bfseries, text=acInk] (msk_hdr) at (3.25, 3.85) {Self-Attention Masking Regimes};
+    % Swatch legend
+    \filldraw[fill=white, draw=acBorder, line width=0.45pt] (1.35, 3.40) rectangle (1.57, 3.62);
+    \node[anchor=west, dim, text=acInk] at (1.62, 3.51) {Unmasked};
+    \filldraw[fill=acInk!55, draw=acBorder, line width=0.45pt] (3.50, 3.40) rectangle (3.72, 3.62);
+    \node[anchor=west, dim, text=acInk] at (3.77, 3.51) {Masked};
+
+    \attnmask{0.15, 2.02}{1}
+    \node[obj, minimum width=18mm] (m_itc) at (0.55, 1.38) {ITC\\[-1pt]\tiny\normalfont Uni-modal};
+
+    \attnmask{2.85, 2.02}{2}
+    \node[obj, minimum width=18mm] (m_itg) at (3.25, 1.38) {ITG\\[-1pt]\tiny\normalfont Causal};
+
+    \attnmask{5.55, 2.02}{3}
+    \node[obj, minimum width=18mm] (m_itm) at (5.95, 1.38) {ITM\\[-1pt]\tiny\normalfont Bi-dir.};
+
+    \node[dim, align=center] (msk_ft) at (3.25, 0.65)
+      {Q: $32$ Query tokens \quad|\quad T: Text tokens};
+  \end{scope}
+
+  % ==========================================================================
+  % STAGE 1 BACKGROUND FRAME + GLOBAL LEGEND SAFELY ABOVE IT (RELATIVE ANCHOR!)
+  % ==========================================================================
+  \begin{scope}[on background layer]
+    \node[panel, fit={(s1_img_l)(qin_lbl)(o_itm)(o_itg)(msk_hdr)(m_itm)(msk_ft)(0.0,3.2)(20.25,3.2)}, inner ysep=6pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acInk, anchor=south west]north west:(a) Stage 1: Vision--Language Representation Learning (Frozen ViT + Trainable Q-Former)}] (p1) {};
+    % White inset card around Masking Regimes (rendered AFTER p1 so it stands out crisply!)
+    \node[rectangle, rounded corners=2.5pt, draw=acBorder, fill=white, line width=0.55pt,
+          fit={(msk_hdr)(m_itc)(m_itm)(msk_ft)}, inner xsep=6pt, inner ysep=5pt] (msk_card) {};
+  \end{scope}
+  \draw[darr] (11.93, 2.66) -- (msk_card.west |- 0, 2.66);
+
+  % Top Legend placed RELATIVE to p1.north -> guaranteed zero overlap!
+  \begin{scope}[shift={($(p1.north west)+(0.0, 0.72)$)}]
+    \filldraw[fill=acFrozenFill, draw=acFrozenEdge, line width=0.55pt, rounded corners=1.5pt] (0,0) rectangle (0.55,0.28);
+    \snowflake{0.275,0.14}
+    \node[anchor=west, font=\sffamily\tiny\bfseries, text=acFrozenEdge] at (0.62,0.14) {Frozen Pretrained Backbone};
+
+    \filldraw[fill=acTrainFill, draw=acTrainEdge, line width=0.55pt, rounded corners=1.5pt] (4.70,0) rectangle (5.25,0.28);
+    \node[anchor=west, font=\sffamily\tiny\bfseries, text=acTrainEdge] at (5.32,0.14) {Trainable Bridge (Q-Former + Linear FC)};
+
+    \querystrip{11.65, 0.14}{legq}
+    \node[anchor=west, font=\sffamily\tiny\bfseries, text=acInk] at (12.48,0.14) {$32$ Learnable Query Tokens ($\mathbf{Z}\in\mathbb{R}^{32\times 768}$)};
+  \end{scope}
+
+  % ==========================================================================
+  % (b) STAGE 2: VISION-TO-LANGUAGE GENERATIVE PRE-TRAINING (BELOW p1 WITH CORRIDOR)
+  % ==========================================================================
+  \begin{scope}[shift={(0.0, -3.90)}]
+    % Input Image Thumbnail
+    \begin{scope}[shift={(0.12, 0.78)}]
+      \filldraw[fill=acFrozenFill!40!white, draw=acInk, line width=0.6pt, rounded corners=1pt] (0,0) rectangle (0.95,0.95);
+      \fill[acTrainFill] (0.70,0.72) circle (0.12);
+      \fill[acSageEdge!55] (0.04,0.04)--(0.38,0.52)--(0.68,0.04)--cycle;
+      \fill[acFrozenEdge!55] (0.42,0.04)--(0.68,0.40)--(0.91,0.04)--cycle;
+      \coordinate (s2_img_e) at (0.95, 0.475);
+      \node[below=0.6mm, dim, text=acInk] at (0.475, 0) {Image};
+    \end{scope}
+
+    % Frozen ViT
+    \filldraw[fill=acFrozenFill, draw=acFrozenEdge, line width=0.6pt, rounded corners=1.2pt]
+      (1.48, 0.72) -- (2.52, 0.90) -- (2.52, 1.60) -- (1.48, 1.78) -- cycle;
+    \snowflake{1.70, 1.54}
+    \node[align=center, font=\sffamily\tiny\bfseries, text=acFrozenEdge] at (2.05, 1.22) {Image\\Enc.};
+    \draw[arr] (s2_img_e) -- (1.48, 1.25);
+
+    % Trainable Q-Former WITH Learned Queries entering from below!
+    \node[blk, fill=acTrainFill, draw=acTrainEdge, minimum width=21mm, minimum height=9.5mm] (s2_qf) at (4.15, 1.25)
+      {Q-Former\\[-1pt]\tiny\normalfont (Trainable)};
+    \querystrip{4.15, 0.25}{s2_qin}
+    \node[below=0.4mm of s2_qin-s, dim, text=acInk] (s2_qin_l) {Learned Queries};
+    \draw[arr] (2.52, 1.25) -- (s2_qf.west);
+    \draw[arr] (s2_qin-n) -- (s2_qf.south);
+
+    % Queries exit top of Q-Former -> Linear FC -> Soft Visual Prompts
+    \node[blk, fill=acTrainFill, draw=acTrainEdge, minimum width=18mm, minimum height=6.2mm] (s2_fc) at (6.80, 1.25)
+      {Linear FC\\[-1pt]\tiny\normalfont $768\!\to\!D_{\text{LLM}}$};
+    \draw[arr] (s2_qf.east) -- (s2_fc.west);
+
+    % --- Two Mutually Exclusive LLM Paradigm Lanes (Separated by Horizontal Dashed Rule) ---
+    \draw[densely dashed, acBorder, line width=0.55pt] (8.25, 1.22) -- (19.95, 1.22);
+
+    % Paradigm (i): Decoder-Only Frozen LLM (e.g., OPT) — horizontally aligned soft prompt injection!
+    \node[font=\sffamily\tiny\bfseries, text=acMuted, anchor=west] at (8.35, 2.58) {(i) Decoder-Only LLM (e.g., OPT)};
+    \querystrip{10.24, 1.87}{opt_q}
+    \filldraw[fill=acFrozenFill, draw=acFrozenEdge, line width=0.65pt, rounded corners=2.2pt]
+      (12.25, 1.48) rectangle (16.20, 2.26);
+    \snowflake{12.52, 1.87}
+    \node[font=\sffamily\tiny\bfseries, text=acFrozenEdge] at (14.42, 1.87) {Frozen LLM Decoder};
+    \node[blk, fill=white, draw=acInk!65, minimum width=22mm, minimum height=4.8mm] (opt_out) at (18.05, 1.87)
+      {\normalfont\tiny Generated Text};
+    \draw[arr] (s2_fc.east) -- ++(0.32,0) |- (opt_q-w);
+    \draw[arr] (opt_q-e) -- (12.25, 1.87);
+    \draw[arr] (16.20, 1.87) -- (opt_out.west);
+
+    % Paradigm (ii): Encoder-Decoder Frozen LLM (e.g., FlanT5) — visual token concat [Soft Prompts] + [Prefix]!
+    \node[font=\sffamily\tiny\bfseries, text=acMuted, anchor=west] at (8.35, 0.96) {(ii) Encoder--Decoder LLM (e.g., FlanT5)};
+    \querystrip{9.25, 0.25}{t5_q}
+    \node[blk, fill=white, draw=acSageEdge, minimum width=14.8mm, minimum height=3.2mm, inner ysep=1.2pt]
+      (t5_pref) at (11.24, 0.25) {\normalfont\tiny Prefix Text};
+    \node[font=\sffamily\tiny\bfseries, text=acInk] at (10.24, 0.25) {$+$};
+    \filldraw[fill=acFrozenFill, draw=acFrozenEdge, line width=0.65pt, rounded corners=2pt]
+      (12.25, -0.05) rectangle (14.35, 0.58);
+    \snowflake{12.48, 0.265}
+    \node[font=\sffamily\tiny\bfseries, text=acFrozenEdge] at (13.48, 0.265) {LLM Enc.};
+
+    \filldraw[fill=acFrozenFill, draw=acFrozenEdge, line width=0.65pt, rounded corners=2pt]
+      (14.80, -0.05) rectangle (16.90, 0.58);
+    \snowflake{15.03, 0.265}
+    \node[font=\sffamily\tiny\bfseries, text=acFrozenEdge] at (16.03, 0.265) {LLM Dec.};
+
+    \node[blk, fill=white, draw=acInk!65, minimum width=19mm, minimum height=4.8mm] (t5_out) at (18.25, 0.265)
+      {\normalfont\tiny Suffix Text};
+
+    \draw[arr] (s2_fc.east) -- ++(0.32,0) |- (t5_q-w);
+    \draw[arr] (t5_pref.east) -- (12.25, 0.25);
+    \draw[arr] (14.35, 0.265) -- (14.80, 0.265);
+    \draw[arr] (16.90, 0.265) -- (t5_out.west);
+    \coordinate (s2_ne) at (20.25, 2.75);
+    \coordinate (s2_sw) at (0.0, -0.25);
+  \end{scope}
+
+  \begin{scope}[on background layer]
+    \node[panel, fit={(s2_sw)(s2_ne)(s2_qin_l)(t5_out)}, inner ysep=6pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acInk, anchor=south west]north west:(b) Stage 2: Vision-to-Language Generative Pre-training (Bootstrapping Frozen LLMs)}] (p2) {};
+  \end{scope}
+
+\end{tikzpicture}
+\end{document}

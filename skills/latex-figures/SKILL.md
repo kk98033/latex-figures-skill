@@ -39,10 +39,20 @@ Confirm (or infer cleanly from context):
    - Contains CJK (Traditional/Simplified Chinese, Japanese) -> **must** use `\usepackage{xeCJK}` (or `ctex`) and note `XeLaTeX` compiler requirement (especially for Overleaf).
 3. **Truthfulness**: Never invent experimental metrics, tensor dimensions, or module names. When drawing a model or pipeline from a workspace codebase, read the actual source code (`__init__`, `forward`, config, evaluation logs) first.
 
+### Step 1.5: Visual Semantics Blueprint (Before Writing Any TikZ)
+Before authoring any architecture diagram, explicitly map the model's core mechanisms onto **5 visual semantics** (pick all that apply):
+1. **Data Axes**: Map spatial grids (`H×W`), graph topologies (`G=(V,E)`), temporal sequences (`t-k ... t`), channel depth, or multimodal streams onto distinct geometric primitives rather than identical rectangles.
+2. **Weight Sharing**: Show shared parameters with an explicit visual indicator (e.g., a T-fork dotted bracket across unrolled steps or stacked identical cards), never prose alone.
+3. **Unrolling vs. Stacking**: Unroll recurrent steps (`RNN` / `LSTM` / `GRU` / `T-GCN`) or paired blocks (`Block l`, `Block l+1` for `W-MSA` + `SW-MSA`) whenever cross-step or cross-layer interaction is central to the method.
+4. **Tensor Reshaping, Concatenation & Token Bridging**: Depict feature/node concatenation as **segmented bars** (e.g., `4×32 → 128`), spatial downsampling as **scaled 3D tensor slabs** (`\tenslab`), and multimodal/prompt tokens as persistent colored **query strips** (`[Queries] + [Prefix]`).
+5. **Frozen vs. Trainable & Paradigm Lanes**: Dual-code frozen backbones (cool ice-blue `acFrozenFill` + `\snowflake` icon) against trainable bridges (warm cream `acTrainFill`), and separate mutually exclusive inference paradigms into labeled lanes divided by a dashed rule.
+
 ### Step 2: Author Clean, Publication-Grade Code
-- **Top-Venue Visual Discipline (Anti-Dashboard Rule)**:
-  - Avoid uniform box-and-arrow walls of text. Represent CNN/FPN/U-Net feature maps as **scaled 3D tensor slabs** (`\tenslab`), add lightweight vector schematic thumbnails (input image, mask slices, edge/tone maps, 2D FFT spectrum icon), and split complex modules into `(a)` overview + `(b)/(c)` detail insets.
-  - Use a restrained academic palette (see [design-system.md](./references/design-system.md)) and keep software implementation details (ports, DB filenames, HTTP routes, file sizes in MB) out of academic diagrams; use clean math notation matching the paper text.
+- **Top-Venue Visual Discipline (Anti-Dashboard & No Uniform Box-Chain Rule)**:
+  - **NEVER fall back to a uniform horizontal box-chain** (`[Box A] -> [Box B] -> [Box C] -> [Box D]`) for neural architectures. Select domain-specific visual primitives from the **7 model families** in [references/tikz-architectures.md](./references/tikz-architectures.md) and verified references in [examples/classics/](./examples/classics/).
+  - Represent CNN/FPN/U-Net/Hierarchical-ViT feature maps as **scaled 3D tensor slabs** (`\tenslab`), add lightweight vector schematic thumbnails (input image, patch grid, graph snapshots, attention masks), and split complex modules into `(a)` macro overview + `(b)/(c)` mechanism insets.
+  - **Silent Batch-Axis Omission & Zero Meta-Text Leakage**: Omit the batch axis `B` in architecture figures (standard single-sample paper notation: e.g., $C{\times}H{\times}W$ or $N{\times}P$, never $B{\times}C{\times}H{\times}W$). Apply this convention **silently** — NEVER print `(Batch axis omitted)` or internal draft/experiment tags (`V3.1`, `V3.2`) inside the figure.
+  - Use a restrained academic palette and enforce all **12 layout, geometry & routing invariants** in [design-system.md](./references/design-system.md). Keep software implementation details (ports, DB filenames, HTTP routes, file sizes in MB) out of academic diagrams; use clean math notation matching the paper text.
   - Design natively to **`18–22 cm`** width for double-column venues so fonts stay crisp without heavy shrinking.
 - **For TikZ / PGFPlots**:
   - Start from the matching template in [examples/](./examples/) rather than writing boilerplate from scratch.
@@ -75,13 +85,14 @@ The QA script automatically handles **two environments**:
 ### Step 4: Mandatory Visual Inspection Loop (When PNG Preview Exists)
 Whenever a `.png` preview is produced (either from local TeX compilation or Matplotlib):
 1. Open the `.png` using `read_file` and inspect it visually.
-2. Check all 6 visual gates:
-   - **No overlaps**: text never touches borders, arrows never cut through labels.
-   - **No clipping**: edges, arrowheads, subscripts, and legends sit inside margins.
-   - **Legible typography**: labels stay readable at final print column width (no microscopic text).
-   - **Clean alignment**: sibling boxes share baselines/centers; orthogonal edges (`-|`, `|-`) stay crisp.
-   - **Visual hierarchy**: clear flow direction (left-to-right or top-to-bottom), muted container fills, high-contrast foreground text.
-   - **Grayscale & colorblind safety**: curves/groups stay distinguishable via line style, marker shape, or luminance.
+2. Check all **7 visual gates**:
+   - **Gate 1 — No overlaps**: text never touches borders, arrows never cut through labels or panel titles.
+   - **Gate 2 — No clipping**: edges, arrowheads, subscripts, equations, and legends sit cleanly inside `fit` frames and page margins.
+   - **Gate 3 — Legible typography**: labels stay readable at final print column width (no microscopic text, no stacked `\frac` inside superscripts, no leaked meta-notes).
+   - **Gate 4 — Clean alignment**: sibling boxes, stages, and dimension rows share baselines/centers; orthogonal edges (`-|`, `|-`) and port-exclusive circuits stay crisp.
+   - **Gate 5 — Visual hierarchy**: clear flow direction (left-to-right or top-to-bottom), muted container fills rendered before inner frames, high-contrast foreground text.
+   - **Gate 6 — Grayscale & colorblind safety**: curves/groups and frozen/trainable states stay distinguishable via icons, line styles, marker shapes, or luminance.
+   - **Gate 7 — De-Texted Readability & Mechanism Fidelity**: mentally hide all text labels — if only uniform rectangles and arrows remain, **FAIL** and redesign using domain visual primitives (3D slabs, graph planes, shifted windows, segmented bars, query strips, binary masks). Also verify **zero dead-end outputs** and **wire-by-wire equation completeness** (every term in displayed gate/attention equations has an explicit incoming wire).
 3. If any issue is found, fix the source, re-run QA/render, and re-inspect before delivering.
 
 ### Step 5: Deliver Clear Integration Instructions
@@ -101,10 +112,13 @@ In the final reply to the user, provide:
   - [examples/pipeline_flowchart.tex](./examples/pipeline_flowchart.tex)
   - [examples/ablation_pgfplots.tex](./examples/ablation_pgfplots.tex)
   - [examples/plot_paper_figure.py](./examples/plot_paper_figure.py)
-- **Classic Architecture Showcase (`examples/classics/`, Simple → Complex)**:
-  - [classic_01_resnet.tex](./examples/classics/classic_01_resnet.tex) (Simple: ResNet Basic & Bottleneck)
-  - [classic_02_unet.tex](./examples/classics/classic_02_unet.tex) (Medium: U-Net 3D Multi-Scale Encoder–Decoder)
-  - [classic_03_transformer.tex](./examples/classics/classic_03_transformer.tex) (Medium-Complex: Transformer + Attention Insets)
-  - [classic_04_latent_diffusion.tex](./examples/classics/classic_04_latent_diffusion.tex) (Complex: Latent Diffusion Model / Stable Diffusion)
-  - [classics_showcase.pdf](./examples/classics/classics_showcase.pdf) (2-page compiled showcase gallery)
+- **Classic Architecture Showcase (`examples/classics/`, 7 Models: Simple → Complex)**:
+  - [classic_01_resnet.tex](./examples/classics/classic_01_resnet.tex) (Level 1 — Simple: ResNet Basic & Bottleneck Blocks)
+  - [classic_02_unet.tex](./examples/classics/classic_02_unet.tex) (Level 2 — Medium: U-Net 3D Multi-Scale Encoder–Decoder)
+  - [classic_03_transformer.tex](./examples/classics/classic_03_transformer.tex) (Level 3 — Medium-Complex: Transformer + Attention Insets)
+  - [classic_04_latent_diffusion.tex](./examples/classics/classic_04_latent_diffusion.tex) (Level 4 — Complex: Latent Diffusion Model / Stable Diffusion)
+  - [classic_05_tgcn_spatiotemporal.tex](./examples/classics/classic_05_tgcn_spatiotemporal.tex) (Level 5 — Complex Spatio-Temporal: T-GCN Unrolled GNN + GRU Circuit)
+  - [classic_06_swin_transformer.tex](./examples/classics/classic_06_swin_transformer.tex) (Level 6 — Complex Hierarchical ViT: Swin Transformer + Shifted Windows)
+  - [classic_07_blip2_multimodal.tex](./examples/classics/classic_07_blip2_multimodal.tex) (Level 7 — Complex Multimodal VLM: BLIP-2 Frozen ViT + Q-Former + Frozen LLMs)
+  - [classics_showcase.pdf](./examples/classics/classics_showcase.pdf) (4-page compiled showcase gallery of all 7 architectures)
 - **QA & Compile Helper**: [scripts/latex_figure_qa.py](./scripts/latex_figure_qa.py)

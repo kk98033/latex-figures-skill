@@ -35,6 +35,9 @@ Avoid garish 6-color Tailwind dashboard cards. Use a calm neutral paper canvas (
 \definecolor{acCoralFill}{HTML}{FBECE6}  \definecolor{acCoralEdge}{HTML}{B85432}   % Highlight / novel gate / guard
 \definecolor{acLavFill}{HTML}{EFEBF8}    \definecolor{acLavEdge}{HTML}{655296}     % Spectral / attention / DAG
 \definecolor{acSandFill}{HTML}{FAF4E4}   \definecolor{acSandEdge}{HTML}{9E7628}    % Training-only / supervision
+% Frozen vs. Trainable semantic tokens (Multimodal / Foundation Models)
+\definecolor{acFrozenFill}{HTML}{D8E7F6} \definecolor{acFrozenEdge}{HTML}{2B5C8F}  % Cool ice-blue = Frozen backbone (+ snowflake icon)
+\definecolor{acTrainFill}{HTML}{FAF1DA}  \definecolor{acTrainEdge}{HTML}{B27B22}   % Warm cream = Trainable bridge / adapter
 ```
 
 **Anti-Dashboard Academic Rules**:
@@ -86,3 +89,22 @@ Standard colorblind-safe palette for curves, bars, and scatter groups:
    - Maintain consistent `node distance=8mm and 11mm` (vertical and horizontal) so rows and columns align on an invisible grid.
 5. **CJK Support**:
    - Whenever any label contains Chinese/Japanese/Korean characters, add `\usepackage{xeCJK}` and choose a clean system font (e.g., `\setCJKmainfont{Noto Sans CJK TC}` or `Microsoft JhengHei` on Windows; Overleaf supports `Noto Sans CJK TC` / `FandolSong` under XeLaTeX).
+
+---
+
+## 5. Layout, Geometry & Routing Invariants (Benchmarked Against Top-Venue Papers)
+
+Enforce these 12 engineering invariants on every TikZ architecture diagram to guarantee zero visual regressions at camera-ready resolution:
+
+1. **Fit-Everything Rule**: Name every floating dimension tag, equation line, and sub-caption node (`(dim0)`, `(gcn_eq)`, `(unroll_lbl)`) and explicitly list it inside `fit={(...)}` so container frames never slice through annotations.
+2. **Background-Layer Draw Order**: Inside `\begin{scope}[on background layer]`, ALWAYS draw outer `panel` / `inset` containers **BEFORE** inner dashed stage or block frames (`stbox1..4`, `blk_l`, `msk_card`). Otherwise the outer container's `fill=acPaper` paints over and erases inner borders.
+3. **Relative Inter-Panel Corridors**: Position global legends and vertically stacked stages relative to existing panel anchors (`$(p1.north west)+(0, 0.72)$` or `below=... of p1.south`), never brittle hardcoded `y` coordinates that collide when panel titles or content expand.
+4. **Narrow-Gap Dimension Rule (`< 1.8 cm`)**: When horizontal spacing between adjacent modules is narrower than `1.8 cm`, NEVER squeeze wide multi-factor dimensions (e.g., `\frac{H}{4}\times\frac{W}{4}\times 48`) directly on the short connecting arrow. Elevate them onto a shared top baseline with thin vertical leader lines (`draw=acBorder`).
+5. **Foreground Gutter Callouts**: Route dotted zoom-in callout lines on the **foreground layer** through empty inter-panel horizontal/vertical corridors (`(stbox3.south) |- (pc.west |- 0,-0.20)`), never behind downstream boxes or straight through a panel's title text.
+6. **Single-Baseline Row Alignment**: Align repeated stage titles (`Stage 1..4`) and tensor-dimension rows across a horizontal pipeline using shared vertical constants (`\def\stY{0.72}`, `\def\dimY{3.22}`) so labels form crisp, optically level bands.
+7. **Silent Batch Omission & Zero Meta-Text Leakage**: Omit the batch dimension `B` in architecture figures (use single-sample notation: $H{\times}W{\times}3$, $N{\times}P$, $32{\times}768$). Apply this rule **silently** — never print `(Batch axis omitted)` or internal experiment tags (`V3.1`, `Draft 2`) inside the rendered figure.
+8. **Compact Inline Exponents & Line Leading**: Write compact inline fractions in exponents/subscripts (`\tilde{D}^{-1/2}` instead of `\tilde{D}^{-\frac{1}{2}}`) to prevent cramped vertical collisions. Avoid negative row spacing (`\\[-1pt]`) between lines containing tall superscripts or subscripts; use `\\[1pt]`–`\\[2pt]` instead.
+9. **Strict Port Exclusivity & Dual-Rail Bus**: On circular operator nodes (`\odot`, `+`), assign distinct compass ports (e.g., `west` and `south` inputs, `north` or `east` output) so two arrows never merge at the same point. In GRU/LSTM gating circuits, offset parallel signal rails by `>= 3 mm` with distinct semantic colors (`acInk` vs. `acSageEdge`), and audit every equation term to verify all incoming wires exist.
+10. **Wire-Label Offset Rule**: Place edge annotations relative to the path segment (`node[midway, above=1.5pt]`) instead of fragile hardcoded `(x, y)` coordinates, preventing labels from drifting onto wires when spacing is tuned.
+11. **Zero Dead-End Outputs & Visual Token Concatenation**: Wire every produced representation to its downstream loss, objective (`ITM`, `ITC`, `ITG`), or head — never leave dangling outputs. Depict multimodal/prompt token concatenation visually as adjacent strips (`[Query Strip] + [Prefix]`), not merely text prose.
+12. **Dual-Coded Frozen/Trainable & Graphic Swatch Legends**: Dual-code frozen backbones with cool ice-blue (`acFrozenFill`/`acFrozenEdge`) **and** a crisp `\snowflake` icon placed cleanly inside the left or top-left interior (never crammed into an acute trapezoid corner). Pair binary attention masks and shifted-window grids with explicit `[□]`/`[■]` graphic swatch legends, and separate mutually exclusive inference paradigms (e.g., Decoder-Only vs. Encoder–Decoder LLM) with a dashed divider.

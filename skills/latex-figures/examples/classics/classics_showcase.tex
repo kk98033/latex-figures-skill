@@ -1,6 +1,6 @@
 % ============================================================================
-% Showcase Gallery of 4 Classic Model Architectures (Simple -> Complex)
-% Generated with the `latex-figures` Agent Skill
+% Showcase Gallery of 7 Classic Model Architectures (Simple -> Complex)
+% Generated with the `latex-figures` Agent Skill (v1.1.0)
 % ============================================================================
 \documentclass[10pt]{article}
 \usepackage[margin=1.4cm]{geometry}
@@ -14,8 +14,8 @@
 \begin{document}
 
 \begin{center}
-  {\Large\bfseries \texttt{latex-figures} Showcase: Classic Model Architectures (Simple $\to$ Complex)}\\[2pt]
-  {\small Pure LaTeX / TikZ Vector Figures Compiled with Tectonic}
+  {\large\bfseries \texttt{latex-figures} Showcase: 7 Classic Model Architectures (Simple $\to$ Complex)}\\[2pt]
+  {\small Pure LaTeX / TikZ Vector Figures Compiled with Tectonic (v1.1.0)}
 \end{center}
 \vspace{2pt}
 
@@ -43,6 +43,28 @@
   \centering
   \includegraphics[width=\textwidth]{classic_04_latent_diffusion.pdf}
   \caption{\textbf{Level 4 (Complex) — Latent Diffusion Model (Rombach et al., CVPR 2022).} Perceptual VAE compression ($\mathcal{E},\mathcal{D}$) bridges pixel space to latent space, where a 3D time-conditioned U-Net $\epsilon_\theta$ performs iterative reverse denoising conditioned on multimodal embeddings $\tau_\theta(y)$ via cross-attention.}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\textwidth]{classic_05_tgcn_spatiotemporal.pdf}
+  \caption{\textbf{Level 5 (Complex — Spatio-Temporal GNN + RNN) — T-GCN (Zhao et al., IEEE T-ITS 2019).} (a) Unrolled weight-shared T-GCN temporal sequence over dynamic road graph snapshots ($X_{t-n}\dots X_t$) to multi-horizon forecast $\hat{Y}$; (b) 2-layer spectral GCN neighborhood aggregation across dual tilted graph planes; (c) dual-rail port-exclusive GCN + GRU gating circuit.}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{classic_06_swin_transformer.pdf}
+  \caption{\textbf{Level 6 (Complex — Hierarchical Vision Transformer) — Swin Transformer (Liu et al., ICCV 2021 Best Paper).} (a) Four-stage hierarchical Swin-T pyramid with vertical Patch Merging pills and scaled 3D feature slabs; (b) $8{\times}8$ shifted-window partitioning highlighting cross-window bridging; (c) paired successive \texttt{W-MSA} / \texttt{SW-MSA} Swin blocks connected via an S-bus.}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\textwidth]{classic_07_blip2_multimodal.pdf}
+  \caption{\textbf{Level 7 (Complex — Multimodal Vision--Language Model) — BLIP-2 (Li et al., ICML 2023).} (a) Stage 1 vision--language representation learning bridging a dual-coded frozen ViT encoder and trainable dual-tower Q-Former with 32 learned query tokens and three self-attention masking regimes (ITC, ITG, ITM); (b) Stage 2 vision-to-language generative pre-training across mutually exclusive decoder-only (OPT) and encoder--decoder (FlanT5) frozen LLM paradigm lanes.}
 \end{figure}
 
 \end{document}

@@ -1,0 +1,264 @@
+% ============================================================================
+% Classic Example 06 (Complex — Hierarchical Vision Transformer): Swin (Refined)
+% Reference: Liu et al., "Swin Transformer: Hierarchical Vision Transformer
+%            using Shifted Windows", ICCV 2021 Best Paper (arXiv:2103.14030)
+% ============================================================================
+\documentclass[tikz,border=4pt]{standalone}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+\definecolor{acInk}{HTML}{232B35}
+\definecolor{acMuted}{HTML}{5A6577}
+\definecolor{acPaper}{HTML}{F7F8FA}
+\definecolor{acBorder}{HTML}{B5BECB}
+\definecolor{acSteelFill}{HTML}{E6EFF8}  \definecolor{acSteelEdge}{HTML}{2E5E94}
+\definecolor{acSageFill}{HTML}{E6F2ED}   \definecolor{acSageEdge}{HTML}{2C6E58}
+\definecolor{acCoralFill}{HTML}{FBECE6}  \definecolor{acCoralEdge}{HTML}{B55231}
+\definecolor{acLavFill}{HTML}{EFEBF7}    \definecolor{acLavEdge}{HTML}{614E91}
+\definecolor{acSandFill}{HTML}{FAF4E3}   \definecolor{acSandEdge}{HTML}{9C7426}
+
+\providecommand{\tenslab}[7]{%
+  \begin{scope}[shift={(#2)}]
+    \pgfmathsetmacro{\hh}{#4/2}%
+    \pgfmathsetmacro{\dx}{#5*0.72}%
+    \pgfmathsetmacro{\dy}{#5*0.52}%
+    \filldraw[fill=#6, draw=#7, line width=0.55pt] (0,-\hh) rectangle (#3,\hh);
+    \filldraw[fill=#6!75!white, draw=#7, line width=0.55pt] (0,\hh) -- (\dx,\hh+\dy) -- (#3+\dx,\hh+\dy) -- (#3,\hh) -- cycle;
+    \filldraw[fill=#6!78!#7, draw=#7, line width=0.55pt] (#3,-\hh) -- (#3+\dx,-\hh+\dy) -- (#3+\dx,\hh+\dy) -- (#3,\hh) -- cycle;
+    \coordinate (#1-w) at (0,0);
+    \coordinate (#1-e) at (#3+\dx,0);
+    \coordinate (#1-n) at (#3/2+\dx/2,\hh+\dy);
+    \coordinate (#1-s) at (#3/2,-\hh);
+  \end{scope}%
+}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  vpill/.style={
+    rectangle, rounded corners=1.8pt, line width=0.55pt,
+    align=center, inner xsep=2.2pt, inner ysep=3.5pt,
+    minimum width=6.0mm, minimum height=16.5mm, text=acInk, font=\sffamily\tiny\bfseries
+  },
+  sblk/.style={
+    rectangle, rounded corners=2pt, line width=0.6pt,
+    align=center, inner xsep=4pt, inner ysep=2.6pt,
+    minimum width=23.5mm, minimum height=5.8mm, text=acInk, font=\sffamily\tiny\bfseries
+  },
+  stagebox/.style={
+    rectangle, rounded corners=2.2pt, draw=acBorder,
+    fill=white, densely dashed, line width=0.55pt, inner xsep=3.5pt, inner ysep=4pt
+  },
+  panel/.style={
+    rectangle, rounded corners=3pt, draw=acBorder,
+    fill=acPaper, densely dashed, line width=0.55pt, inner sep=6.5pt
+  },
+  inset/.style={
+    rectangle, rounded corners=3pt, draw=acBorder,
+    fill=white, line width=0.6pt, inner sep=6pt
+  },
+  op/.style={circle, draw=acInk, fill=white, line width=0.55pt, inner sep=0.5pt, minimum size=3.7mm, font=\tiny\bfseries},
+  arr/.style={-{Stealth[length=1.7mm,width=1.15mm]}, line width=0.68pt, draw=acInk},
+  res/.style={-{Stealth[length=1.5mm,width=1.0mm]}, line width=0.6pt, draw=acMuted},
+  dim/.style={font=\sffamily\tiny, text=acMuted}
+]
+
+  % ==========================================================================
+  % (a) LEFT PANEL: 4-STAGE HIERARCHICAL SWIN-T ARCHITECTURE (x = 0 .. 13.9)
+  % ==========================================================================
+  \begin{scope}[shift={(0.0, 1.30)}]
+    \filldraw[fill=acSteelFill!35!white, draw=acInk, line width=0.65pt, rounded corners=0.8pt]
+      (0,0) rectangle (1.35,1.35);
+    \foreach \g in {0.3375,0.675,1.0125}{%
+      \draw[acMuted!55, line width=0.35pt] (\g,0)--(\g,1.35) (0,\g)--(1.35,\g);
+    }
+    \fill[acSageEdge!45] (0.12,0.12) -- (0.60,0.88) -- (1.08,0.12) -- cycle;
+    \fill[acCoralEdge!45] (0.94,1.02) circle (0.15);
+    \coordinate (img_e) at (1.35, 0.675);
+    \node[below=1.0mm, align=center] (img_lbl) at (0.675, 0) {\textbf{Image}\\[-1pt]\tiny $H{\times}W{\times}3$};
+  \end{scope}
+
+  % Patch Partition pill + elevated non-colliding dimension label
+  \node[vpill, fill=acSandFill, draw=acSandEdge] (pp) at (2.05, 1.98) {\rotatebox{90}{Patch Partition}};
+  \draw[arr] (img_e) -- (pp.west);
+  \node[dim] (dim0) at (2.60, 3.22) {$\frac{H}{4}{\times}\frac{W}{4}{\times}48$};
+  \draw[acBorder, line width=0.45pt] (dim0.south) -- (2.60, 2.04);
+
+  % Shared baselines for clean horizontal alignment across all 4 stages!
+  \def\dimY{3.22}
+  \def\stY{0.72}
+
+  % Stage 1: Linear Emb + 3D Slab (H/4 x W/4 x C, x2)
+  \node[vpill, fill=acSageFill, draw=acSageEdge] (le) at (3.35, 1.98) {\rotatebox{90}{Linear Emb.}};
+  \tenslab{s1}{3.92, 1.98}{0.22}{1.55}{0.24}{acSteelFill}{acSteelEdge}
+  \node[dim] (dim1) at (4.12, \dimY) {$\frac{H}{4}{\times}\frac{W}{4}{\times}C$};
+  \node[font=\sffamily\tiny\bfseries, text=acSteelEdge] (st1_l) at (3.78, \stY) {Stage 1 ($\times 2$)};
+  \draw[arr] (pp.east) -- (le.west);
+  \draw[arr] (le.east) -- (s1-w);
+
+  % Stage 2: Patch Merging + 3D Slab (H/8 x W/8 x 2C, x2)
+  \node[vpill, fill=acSageFill, draw=acSageEdge] (pm2) at (5.55, 1.98) {\rotatebox{90}{Patch Merging}};
+  \tenslab{s2}{6.15, 1.98}{0.30}{1.22}{0.26}{acSteelFill}{acSteelEdge}
+  \node[dim] (dim2) at (6.36, \dimY) {$\frac{H}{8}{\times}\frac{W}{8}{\times}2C$};
+  \node[font=\sffamily\tiny\bfseries, text=acSteelEdge] (st2_l) at (6.02, \stY) {Stage 2 ($\times 2$)};
+  \draw[arr] (s1-e) -- (pm2.west);
+  \draw[arr] (pm2.east) -- (s2-w);
+
+  % Stage 3: Patch Merging + 3D Slab (H/16 x W/16 x 4C, x6) [Highlighted for Callout to (c)]
+  \node[vpill, fill=acSageFill, draw=acSageEdge] (pm3) at (7.92, 1.98) {\rotatebox{90}{Patch Merging}};
+  \tenslab{s3}{8.54, 1.98}{0.42}{0.92}{0.28}{acCoralFill}{acCoralEdge}
+  \node[dim] (dim3) at (8.80, \dimY) {$\frac{H}{16}{\times}\frac{W}{16}{\times}4C$};
+  \node[font=\sffamily\tiny\bfseries, text=acCoralEdge] (st3_l) at (8.45, \stY) {Stage 3 ($\times 6$)};
+  \draw[arr] (s2-e) -- (pm3.west);
+  \draw[arr] (pm3.east) -- (s3-w);
+
+  % Stage 4: Patch Merging + 3D Slab (H/32 x W/32 x 8C, x2)
+  \node[vpill, fill=acSageFill, draw=acSageEdge] (pm4) at (10.48, 1.98) {\rotatebox{90}{Patch Merging}};
+  \tenslab{s4}{11.10, 1.98}{0.52}{0.66}{0.30}{acSteelFill}{acSteelEdge}
+  \node[dim] (dim4) at (11.42, \dimY) {$\frac{H}{32}{\times}\frac{W}{32}{\times}8C$};
+  \node[font=\sffamily\tiny\bfseries, text=acSteelEdge] (st4_l) at (11.05, \stY) {Stage 4 ($\times 2$)};
+  \draw[arr] (s3-e) -- (pm4.west);
+  \draw[arr] (pm4.east) -- (s4-w);
+
+  % Classification / Dense Head
+  \node[sblk, fill=acLavFill, draw=acLavEdge, minimum width=12.5mm] (head) at (13.05, 1.98) {GAP +\\Linear};
+  \draw[arr] (s4-e) -- (head.west);
+
+  % ==========================================================================
+  % (b) BOTTOM-LEFT: SHIFTED WINDOW PARTITIONING (with cross-window proof + legend)
+  % ==========================================================================
+  \begin{scope}[shift={(0.55, -3.25)}]
+    % Layer l: Uniform 2x2 windows over 8x8 patches
+    \begin{scope}[shift={(0.0, 0.0)}]
+      \fill[acPaper] (0,0) rectangle (2.0,2.0);
+      \foreach \k in {0,0.25,...,2.0}{%
+        \draw[acBorder!75, line width=0.35pt] (\k,0)--(\k,2.0) (0,\k)--(2.0,\k);
+      }
+      \draw[acCoralEdge, line width=0.95pt] (0,0) rectangle (2.0,2.0);
+      \draw[acCoralEdge, line width=0.95pt] (1.0,0)--(1.0,2.0) (0,1.0)--(2.0,1.0);
+      \node[below=0.8mm, font=\sffamily\tiny\bfseries, text=acInk] (g1_lbl) at (1.0,0) {Layer $l$: Regular W-MSA};
+    \end{scope}
+
+    % Generously padded shift arrow
+    \draw[arr, draw=acCoralEdge] (2.25,1.0) -- (4.35,1.0)
+      node[midway, above=1.5pt, font=\sffamily\tiny\bfseries, text=acCoralEdge] {Shift $(\lfloor M/2\rfloor,\lfloor M/2\rfloor)$}
+      node[midway, below=1.5pt, dim] {Cyclic shift + mask};
+
+    % Layer l+1: Shifted 3x3 windows highlighting central window bridging all 4 quadrants!
+    \begin{scope}[shift={(4.60, 0.0)}]
+      \fill[acPaper] (0,0) rectangle (2.0,2.0);
+      % Highlight the central shifted window spanning all 4 quadrants of Layer l
+      \fill[acCoralFill, opacity=0.72] (0.5,0.5) rectangle (1.5,1.5);
+      \foreach \k in {0,0.25,...,2.0}{%
+        \draw[acBorder!75, line width=0.35pt] (\k,0)--(\k,2.0) (0,\k)--(2.0,\k);
+      }
+      \draw[acCoralEdge, line width=0.85pt] (0,0) rectangle (2.0,2.0);
+      \draw[acCoralEdge, line width=0.85pt] (0.5,0)--(0.5,2.0) (1.5,0)--(1.5,2.0);
+      \draw[acCoralEdge, line width=0.85pt] (0,0.5)--(2.0,0.5) (0,1.5)--(2.0,1.5);
+      % Thicker highlight border on bridging central window
+      \draw[acCoralEdge, line width=1.25pt] (0.5,0.5) rectangle (1.5,1.5);
+      \node[below=0.8mm, font=\sffamily\tiny\bfseries, text=acInk] (g2_lbl) at (1.0,0) {Layer $l{+}1$: Shifted SW-MSA};
+    \end{scope}
+
+    % Compact visual swatch legend + Complexity equation right of grids
+    \begin{scope}[shift={(7.05, 0.12)}]
+      \filldraw[fill=acPaper, draw=acCoralEdge, line width=0.85pt] (0,1.62) rectangle (0.24,1.86);
+      \node[anchor=west, dim, text=acInk] at (0.30,1.74) {Local Window ($M{\times}M$)};
+      \filldraw[fill=acPaper, draw=acBorder, line width=0.45pt] (2.65,1.62) rectangle (2.89,1.86);
+      \node[anchor=west, dim, text=acInk] at (2.95,1.74) {Patch};
+      \filldraw[fill=acCoralFill, draw=acCoralEdge, line width=0.85pt] (0,1.24) rectangle (0.24,1.48);
+      \node[anchor=west, dim, text=acCoralEdge] at (0.30,1.36) {Bridges all 4 Layer-$l$ windows};
+
+      \node[anchor=north west, align=left, font=\sffamily\tiny, text=acInk] (sw_eq) at (-0.05, 1.12) {
+        $\text{Attn}(\mathbf{Q},\mathbf{K},\mathbf{V}) = \text{SoftMax}\!\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d}} + \mathbf{B}\right)\mathbf{V}$\\[3pt]
+        \textcolor{acSageEdge}{$\Omega(\text{W-MSA}) = 4hwC^2 + 2M^2hwC$} \textcolor{acMuted}{(linear in $hw$)}
+      };
+    \end{scope}
+  \end{scope}
+
+  % ==========================================================================
+  % (c) RIGHT PANEL: TWO SUCCESSIVE SWIN BLOCKS (Grouped Block l & Block l+1)
+  % ==========================================================================
+  \begin{scope}[shift={(16.25, -2.60)}]
+    % Left Tower: Block l (W-MSA)
+    \node[sblk, fill=acSageFill, draw=acSageEdge]   (b1_ln1)  at (0, 0.42) {LayerNorm};
+    \node[sblk, fill=acLavFill, draw=acLavEdge, font=\sffamily\scriptsize\bfseries] (b1_msa) at (0, 1.32) {W-MSA};
+    \node[op]                                       (b1_add1) at (0, 2.12) {$+$};
+    \node[sblk, fill=acSageFill, draw=acSageEdge]   (b1_ln2)  at (0, 2.90) {LayerNorm};
+    \node[sblk, fill=acSteelFill, draw=acSteelEdge] (b1_mlp)  at (0, 3.80) {MLP (GELU)};
+    \node[op]                                       (b1_add2) at (0, 4.62) {$+$};
+    \node[anchor=east, font=\sffamily\tiny\bfseries, text=acLavEdge] at (-0.32, 4.62) {Block $l$};
+
+    \coordinate (z_in) at (0,-0.25);
+    \node[dim, below=0.4mm of z_in, text=acInk] (z_in_l) {$\mathbf{z}^{l-1}$};
+    \draw[arr] (z_in) -- (b1_ln1.south);
+    \draw[arr] (b1_ln1.north) -- (b1_msa.south);
+    \draw[arr] (b1_msa.north) -- (b1_add1.south);
+    \draw[arr] (b1_add1.north) -- (b1_ln2.south) node[midway, left=1pt, dim] {$\hat{\mathbf{z}}^l$};
+    \draw[arr] (b1_ln2.north) -- (b1_mlp.south);
+    \draw[arr] (b1_mlp.north) -- (b1_add2.south);
+    \draw[res] (0,-0.02) -- (1.42,-0.02) |- (b1_add1.east);
+    \draw[res] (0, 2.48) -- (1.42, 2.48) |- (b1_add2.east);
+
+    % Right Tower: Block l+1 (SW-MSA)
+    \begin{scope}[shift={(3.25, 0)}]
+      \node[sblk, fill=acSageFill, draw=acSageEdge]    (b2_ln1)  at (0, 0.42) {LayerNorm};
+      \node[sblk, fill=acCoralFill, draw=acCoralEdge, font=\sffamily\scriptsize\bfseries] (b2_msa) at (0, 1.32) {SW-MSA};
+      \node[op]                                        (b2_add1) at (0, 2.12) {$+$};
+      \node[sblk, fill=acSageFill, draw=acSageEdge]    (b2_ln2)  at (0, 2.90) {LayerNorm};
+      \node[sblk, fill=acSteelFill, draw=acSteelEdge]  (b2_mlp)  at (0, 3.80) {MLP (GELU)};
+      \node[op]                                        (b2_add2) at (0, 4.62) {$+$};
+      \node[anchor=east, font=\sffamily\tiny\bfseries, text=acCoralEdge] at (-0.32, 4.62) {Block $l{+}1$};
+
+      \draw[arr] (b2_ln1.north) -- (b2_msa.south);
+      \draw[arr] (b2_msa.north) -- (b2_add1.south);
+      \draw[arr] (b2_add1.north) -- (b2_ln2.south) node[midway, left=1pt, dim] {$\hat{\mathbf{z}}^{l+1}$};
+      \draw[arr] (b2_ln2.north) -- (b2_mlp.south);
+      \draw[arr] (b2_mlp.north) -- (b2_add2.south);
+      \coordinate (z_out) at (0, 5.42);
+      \draw[arr] (b2_add2.north) -- (z_out);
+      \node[dim, above=0.4mm of z_out, text=acInk] (z_out_l) {$\mathbf{z}^{l+1}$};
+      \draw[res] (0,-0.02) -- (1.42,-0.02) |- (b2_add1.east);
+      \draw[res] (0, 2.48) -- (1.42, 2.48) |- (b2_add2.east);
+    \end{scope}
+
+    % Crisp S-Bus with z^l cleanly ABOVE horizontal wire (zero overlap!)
+    \draw[arr, draw=acSteelEdge, line width=0.72pt]
+      (b1_add2.north) -- ++(0,0.40) -| (1.72, -0.22) -| (b2_ln1.south);
+    \node[dim, text=acSteelEdge, font=\sffamily\tiny\bfseries] (zl_lbl) at (0.86, 5.42) {$\mathbf{z}^l$};
+  \end{scope}
+
+  % ==========================================================================
+  % CONTAINERS (FIT-EVERYTHING RULE + INNER STAGE & BLOCK BOXES)
+  % ==========================================================================
+  \begin{scope}[on background layer]
+    % Outer containers FIRST so inner dashed stage/block frames render cleanly ON TOP of panel fills!
+    \node[panel, fit={(img_lbl)(pp)(dim0)(dim1)(dim2)(dim3)(dim4)(le)(s1-n)(s1-s)(st1_l)(pm4)(s4-n)(s4-s)(st4_l)(head)(0,2.8)}, inner ysep=9.5pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acInk]above:(a) Hierarchical Swin-T Architecture ($C{=}96$, $M{=}7$)}] (pa) {};
+
+    \node[inset, fit={(0.45,-3.68)(13.05,-1.12)(g1_lbl)(sw_eq)}, inner ysep=5.5pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acCoralEdge]above:(b) Shifted Window Partitioning}] (pb) {};
+
+    \node[inset, fit={(b1_ln1)(b1_add2)(b2_ln1)(b2_add2)(z_in_l)(z_out_l)(zl_lbl)(17.85,-2.68)(21.12,-2.68)}, inner xsep=8pt, inner ysep=7pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acLavEdge]above:(c) Two Successive Swin Blocks}] (pc) {};
+
+    % Inner per-stage grouping frames inside Panel (a) (rendered AFTER pa!)
+    \node[stagebox, fit=(le)(s1-n)(s1-s)(st1_l)] (stbox1) {};
+    \node[stagebox, fit=(pm2)(s2-n)(s2-s)(st2_l)] (stbox2) {};
+    \node[stagebox, draw=acCoralEdge!85, line width=0.65pt, fill=acCoralFill!25!white, fit=(pm3)(s3-n)(s3-s)(st3_l)] (stbox3) {};
+    \node[stagebox, fit=(pm4)(s4-n)(s4-s)(st4_l)] (stbox4) {};
+
+    % Inner Block l & Block l+1 dashed frames inside Panel (c) (rendered AFTER pc!)
+    \node[stagebox, fill=acPaper!55, fit={(b1_ln1)(b1_add2)(17.75,-2.63)}, inner xsep=4pt, inner ysep=4pt] (blk_l) {};
+    \node[stagebox, fill=acPaper!55, fit={(b2_ln1)(b2_add2)(21.00,-2.63)}, inner xsep=4pt, inner ysep=4pt] (blk_lp1) {};
+  \end{scope}
+
+  % FOREGROUND Callout routed straight through the empty horizontal corridor (y = -0.20) into Panel (c)!
+  \draw[-{Stealth[length=1.6mm,width=1.1mm]}, densely dotted, line width=0.8pt, draw=acCoralEdge]
+    (stbox3.south) |- (pc.west |- 0,-0.20);
+
+\end{tikzpicture}
+\end{document}

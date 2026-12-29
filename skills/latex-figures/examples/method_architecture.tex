@@ -1,6 +1,11 @@
-% Standalone Method / Model Architecture Diagram Template
-% Compile with: pdflatex / xelatex / tectonic method_architecture.tex
-% Target print width: double-column (~16.5 cm / 6.5 in)
+% ============================================================================
+% Standalone Method / Model Architecture Diagram Template (v1.1.0)
+% Compile with: tectonic / pdflatex / xelatex method_architecture.tex
+% Target print width: double-column (~20.5 cm)
+% Demonstrates: input/output schematic thumbnails, scaled 3D tensor slabs,
+%               dual-branch Local + Spectral core with segmented feature
+%               concatenation bar, residual skip routing, and clean fit hygiene.
+% ============================================================================
 \documentclass[tikz,border=4pt]{standalone}
 
 \usepackage{amsmath,amssymb}
@@ -8,82 +13,230 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
 
-% --- Academic Soft Palette (Colorblind & Grayscale Friendly) ---
-\definecolor{cSlateFill}{HTML}{F1F5F9}   \definecolor{cSlateEdge}{HTML}{475569}
-\definecolor{cBlueFill}{HTML}{DBEAFE}    \definecolor{cBlueEdge}{HTML}{1D4ED8}
-\definecolor{cTealFill}{HTML}{CCFBF1}    \definecolor{cTealEdge}{HTML}{0F766E}
-\definecolor{cPurpleFill}{HTML}{EDE9FE}  \definecolor{cPurpleEdge}{HTML}{6D28D9}
-\definecolor{cAmberFill}{HTML}{FEF3C7}   \definecolor{cAmberEdge}{HTML}{B45309}
-\definecolor{cGroupBg}{HTML}{F8FAFC}     \definecolor{cGroupBorder}{HTML}{94A3B8}
-\definecolor{cInk}{HTML}{1E293B}
+% --- Top-Venue Restrained Academic Palette (Colorblind & Grayscale Safe) ---
+\definecolor{acInk}{HTML}{232B35}
+\definecolor{acMuted}{HTML}{5A6577}
+\definecolor{acPaper}{HTML}{F7F8FA}
+\definecolor{acBorder}{HTML}{B5BECB}
+\definecolor{acSteelFill}{HTML}{E6EFF8}  \definecolor{acSteelEdge}{HTML}{2E5E94}
+\definecolor{acSageFill}{HTML}{E6F2ED}   \definecolor{acSageEdge}{HTML}{2C6E58}
+\definecolor{acCoralFill}{HTML}{FBECE6}  \definecolor{acCoralEdge}{HTML}{B55231}
+\definecolor{acLavFill}{HTML}{EFEBF7}    \definecolor{acLavEdge}{HTML}{614E91}
+\definecolor{acSandFill}{HTML}{FAF4E3}   \definecolor{acSandEdge}{HTML}{9C7426}
+
+% Isometric 3D Tensor Slab centered vertically at (#2)
+\providecommand{\tenslab}[7]{%
+  \begin{scope}[shift={(#2)}]
+    \pgfmathsetmacro{\hh}{#4/2}%
+    \pgfmathsetmacro{\dx}{#5*0.72}%
+    \pgfmathsetmacro{\dy}{#5*0.52}%
+    \filldraw[fill=#6, draw=#7, line width=0.55pt] (0,-\hh) rectangle (#3,\hh);
+    \filldraw[fill=#6!75!white, draw=#7, line width=0.55pt]
+      (0,\hh) -- (\dx,\hh+\dy) -- (#3+\dx,\hh+\dy) -- (#3,\hh) -- cycle;
+    \filldraw[fill=#6!78!#7, draw=#7, line width=0.55pt]
+      (#3,-\hh) -- (#3+\dx,-\hh+\dy) -- (#3+\dx,\hh+\dy) -- (#3,\hh) -- cycle;
+    \coordinate (#1-w) at (0,0);
+    \coordinate (#1-e) at (#3+\dx,0);
+    \coordinate (#1-n) at (#3/2+\dx/2,\hh+\dy);
+    \coordinate (#1-s) at (#3/2,-\hh);
+  \end{scope}%
+}
+
+% Vertical Segmented Feature Concatenation Bar centered at (#2)
+% #1=name, #2=center, #3=width, #4=segment height, #5=fill/edge list (top->bottom)
+\providecommand{\vconcatbar}[5]{%
+  \begin{scope}[shift={(#2)}]
+    \foreach [count=\si from 0] \fcol/\ecol in {#5}{%
+      \xdef\vcCount{\the\numexpr\si+1\relax}%
+    }
+    \pgfmathsetmacro{\toth}{\vcCount * #4}%
+    \foreach [count=\si from 0] \fcol/\ecol in {#5}{%
+      \pgfmathsetmacro{\sy}{\toth/2 - (\si+1)*#4}%
+      \filldraw[fill=\fcol, draw=\ecol, line width=0.5pt]
+        (-#3/2, \sy) rectangle (#3/2, \sy+#4);
+    }
+    \draw[acInk, line width=0.65pt] (-#3/2,-\toth/2) rectangle (#3/2,\toth/2);
+    \coordinate (#1-w) at (-#3/2, 0);
+    \coordinate (#1-e) at ( #3/2, 0);
+    \coordinate (#1-n) at (0,  \toth/2);
+    \coordinate (#1-s) at (0, -\toth/2);
+    \coordinate (#1-wu) at (-#3/2,  \toth/4);
+    \coordinate (#1-wl) at (-#3/2, -\toth/4);
+  \end{scope}%
+}
 
 \begin{document}
 \begin{tikzpicture}[
-  font=\sffamily\footnotesize,
-  node distance=7mm and 9mm,
-  basebox/.style={
-    rectangle, rounded corners=2.5pt, line width=0.75pt,
-    align=center, inner xsep=6pt, inner ysep=5pt,
-    minimum height=10mm, text=cInk
+  font=\sffamily\scriptsize,
+  mod/.style={
+    rectangle, rounded corners=2pt, line width=0.6pt,
+    align=center, inner xsep=4.5pt, inner ysep=3.2pt,
+    text=acInk, minimum height=7.6mm
   },
-  io/.style={basebox, fill=cSlateFill, draw=cSlateEdge, minimum width=21mm},
-  enc/.style={basebox, fill=cTealFill, draw=cTealEdge, minimum width=22mm},
-  core/.style={basebox, fill=cBlueFill, draw=cBlueEdge, minimum width=25mm},
-  spec/.style={basebox, fill=cPurpleFill, draw=cPurpleEdge, minimum width=25mm},
-  loss/.style={basebox, fill=cAmberFill, draw=cAmberEdge, minimum width=22mm},
+  panel/.style={
+    rectangle, rounded corners=3pt, draw=acBorder,
+    fill=acPaper, densely dashed, line width=0.55pt, inner sep=6pt
+  },
   op/.style={
-    circle, draw=cInk, fill=white, line width=0.75pt,
-    inner sep=1pt, minimum size=4.8mm, font=\scriptsize\bfseries
+    circle, draw=acInk, fill=white, line width=0.6pt,
+    inner sep=0.6pt, minimum size=4.2mm, font=\scriptsize\bfseries
   },
-  groupbox/.style={
-    rectangle, rounded corners=4pt, draw=cGroupBorder,
-    fill=cGroupBg, dashed, line width=0.65pt, inner sep=7pt
-  },
-  grouplbl/.style={font=\sffamily\scriptsize\bfseries, text=cSlateEdge},
-  flow/.style={-{Stealth[length=2.1mm,width=1.4mm]}, line width=0.85pt, draw=cInk},
-  skip/.style={-{Stealth[length=2.0mm,width=1.3mm]}, line width=0.75pt, densely dashed, draw=cSlateEdge},
-  lbl/.style={font=\sffamily\scriptsize, text=cSlateEdge}
+  arr/.style={-{Stealth[length=1.75mm,width=1.2mm]}, line width=0.7pt, draw=acInk},
+  skip/.style={-{Stealth[length=1.65mm,width=1.1mm]}, line width=0.68pt, densely dashed, draw=acMuted},
+  res/.style={-{Stealth[length=1.6mm,width=1.05mm]}, line width=0.65pt, draw=acSteelEdge},
+  dim/.style={font=\sffamily\tiny, text=acMuted, align=center}
 ]
 
-  % --- Main Left-to-Right Backbone ---
-  \node[io]   (inp)  {\textbf{Input} $(I, M)$\\[-1pt]\scriptsize $4{\times}H{\times}W$};
-  \node[enc, right=of inp] (enc) {\textbf{Encoder}\\[-1pt]\scriptsize Down $\times 4$};
+  % Shared vertical baselines for triptych panel alignment & single-baseline rows
+  \def\panelTop{1.22}
+  \def\panelBot{-1.78}
+  \def\dimY{-1.22}
 
-  % Split anchor for dual-branch core block
-  \coordinate[right=5mm of enc] (split);
-  \node[core, above right=2mm and 6mm of split] (local) {\textbf{Local Branch}\\[-1pt]\scriptsize Depthwise Conv};
-  \node[spec, below right=2mm and 6mm of split] (freq)  {\textbf{Global Branch}\\[-1pt]\scriptsize Spectral / Attn};
-
-  \coordinate (mid_branches) at ($(local.east)!0.5!(freq.east)$);
-  \node[op, right=7mm of mid_branches] (fuse) {$\oplus$};
-  \node[enc, right=8mm of fuse] (dec) {\textbf{Decoder}\\[-1pt]\scriptsize Up $\times 4$};
-  \node[io, right=of dec] (out) {\textbf{Output} $\hat{I}$\\[-1pt]\scriptsize $3{\times}H{\times}W$};
-
-  % --- Supervision Branch ---
-  \node[loss, below=10mm of dec] (loss) {\textbf{Joint Loss}\\[-1pt]\scriptsize $\mathcal{L}_{\text{rec}} + \lambda\mathcal{L}_{\text{perc}}$};
-
-  % --- Grouping Box on Background Layer ---
-  \begin{scope}[on background layer]
-    \node[groupbox, fit=(local)(freq)(fuse),
-          label={[grouplbl]above:Dual-Domain Core Block ($\times N$)}] (core_grp) {};
+  % ==========================================================================
+  % 1. INPUT SCHEMATIC THUMBNAIL (Image + Mask)
+  % ==========================================================================
+  \begin{scope}[shift={(0.0, -0.68)}]
+    \filldraw[fill=acSteelFill!35!white, draw=acInk, line width=0.65pt, rounded corners=1pt]
+      (0,0) rectangle (1.36,1.36);
+    \fill[acSageEdge!50] (0.08,0.08) -- (0.56,0.84) -- (1.02,0.08) -- cycle;
+    \fill[acSteelEdge!45] (0.56,0.08) -- (0.94,0.62) -- (1.28,0.08) -- cycle;
+    \fill[acSandEdge!65] (1.04,1.06) circle (0.14);
+    \filldraw[fill=acCoralFill!90!white, draw=acCoralEdge, densely dashed, line width=0.55pt, rounded corners=0.8pt]
+      (0.38,0.44) rectangle (0.94,0.92);
+    \node[font=\sffamily\tiny\bfseries, text=acCoralEdge] at (0.66,0.68) {$\mathbf{M}$};
+    \coordinate (in_e) at (1.36, 0.68);
+    \node[below=1.5mm, align=center] (in_lbl) at (0.68, 0) {
+      \textbf{Input} $(\mathbf{I}, \mathbf{M})$\\[1pt]
+      \tiny\textcolor{acMuted}{$4{\times}H{\times}W$}
+    };
   \end{scope}
 
-  % --- Primary Dataflow Arrows ---
-  \draw[flow] (inp) -- (enc);
-  \draw[flow] (enc.east) -- (split) |- (local.west);
-  \draw[flow] (split) |- (freq.west);
-  \draw[flow] (local.east) -| (fuse.north);
-  \draw[flow] (freq.east) -| (fuse.south);
-  \draw[flow] (fuse) -- (dec);
-  \draw[flow] (dec) -- (out);
+  % ==========================================================================
+  % 2. MULTI-SCALE 3D ENCODER (Scaled Tensor Slabs, generous 1.38 cm pitch)
+  % ==========================================================================
+  \tenslab{e1}{2.38, 0.0}{0.22}{1.48}{0.22}{acSteelFill}{acSteelEdge}
+  \tenslab{e2}{3.68, 0.0}{0.32}{1.12}{0.24}{acSteelFill}{acSteelEdge}
+  \tenslab{e3}{5.08, 0.0}{0.44}{0.80}{0.26}{acSteelFill}{acSteelEdge}
 
-  % --- Clean Orthogonal Skip Connection Above Core Stage ---
-  \draw[skip] (enc.north) -- ++(0, 12mm) -| (dec.north)
-    node[pos=0.25, above, lbl] {Multi-scale Skip Features};
+  \draw[arr] (in_e) -- (e1-w);
+  \draw[arr] (e1-e) -- (e2-w);
+  \draw[arr] (e2-e) -- (e3-w);
 
-  % --- Loss Connection ---
-  \draw[skip] (out.south) |- (loss.east)
-    node[pos=0.75, below, lbl] {Training only};
+  \node[dim] (de1) at (2.56, \dimY) {$64$\\[0.5pt]$H{\times}W$};
+  \node[dim] (de2) at (3.92, \dimY) {$128$\\[0.5pt]$H/2{\times}W/2$};
+  \node[dim] (de3) at (5.38, \dimY) {$256$\\[0.5pt]$H/4{\times}W/4$};
+
+  % ==========================================================================
+  % 3. DUAL-DOMAIN CORE BLOCK (Local + Spectral + Segmented Concat + Residual)
+  % ==========================================================================
+  \coordinate (split) at (6.74, 0.0);
+  \draw[line width=0.7pt, draw=acInk] (e3-e) -- (split);
+  \fill[acInk] (split) circle (1.2pt);
+
+  % Top Branch: Local Spatial Conv
+  \node[mod, fill=acSteelFill, draw=acSteelEdge, minimum width=24.5mm] (loc) at (8.52, 0.66) {
+    \textbf{Local Branch}\\[0.5pt]
+    \tiny Depthwise $3{\times}3$ Conv
+  };
+
+  % Bottom Branch: Spectral FFT Block + compact 2D FFT spectrum badge
+  \node[mod, fill=acLavFill, draw=acLavEdge, minimum width=24.5mm, inner xsep=5pt] (spec) at (8.52, -0.66) {
+    \textbf{Spectral Branch}\\[0.5pt]
+    \tiny 2D FFT $\to$ Conv $\to$ iFFT
+  };
+  \begin{scope}[shift={(10.22, -0.66)}]
+    \filldraw[fill=acInk!90, draw=acLavEdge, line width=0.5pt, rounded corners=0.6pt]
+      (-0.24,-0.24) rectangle (0.24,0.24);
+    \draw[white!75, line width=0.35pt] (-0.21,0)--(0.21,0) (0,-0.21)--(0,0.21);
+    \draw[acCoralFill, line width=0.4pt] (0,0) circle (0.12);
+    \fill[acSandFill] (0,0) circle (0.045);
+    \coordinate (fft_w) at (-0.24,0);
+    \coordinate (fft_e) at ( 0.24,0);
+  \end{scope}
+
+  % Vertical Segmented Feature Concatenation Bar (4x64 -> 256)
+  \vconcatbar{cat}{11.16, 0.0}{0.32}{0.26}{acSteelFill/acSteelEdge,acSteelFill/acSteelEdge,acLavFill/acLavEdge,acLavFill/acLavEdge}
+  \node[dim] (cat_lbl) at (11.16, -0.84) {Concat\\[0.5pt]$4{\times}64{\to}256$};
+
+  % 1x1 Fusion Projection + Residual Sum Operator
+  \node[mod, fill=acCoralFill, draw=acCoralEdge, minimum width=12.5mm, minimum height=7.2mm] (fuse) at (12.42, 0.0) {
+    \textbf{Fuse}\\[0.5pt]
+    \tiny $1{\times}1$ Conv
+  };
+  \node[op] (radd) at (13.66, 0.0) {$+$};
+
+  % Clean port-exclusive wiring inside Core
+  \draw[arr] (split) |- (loc.west);
+  \draw[arr] (split) |- (spec.west);
+  \draw[arr] (spec.east) -- (fft_w);
+  \draw[arr] (loc.east) -| ($(cat-wu)+(-0.34,0)$) -- (cat-wu);
+  \draw[arr] (fft_e) -| ($(cat-wl)+(-0.26,0)$) -- (cat-wl);
+  \draw[arr] (cat-e) -- (fuse.west);
+  \draw[arr] (fuse.east) -- (radd.west);
+
+  % Residual bypass routed cleanly below core branches into south port of (+)
+  \draw[res] (split) -- (6.74, -1.32) -| (radd.south)
+    node[pos=0.25, below=1.0pt, font=\sffamily\tiny, text=acSteelEdge] (id_lbl) {Identity skip};
+
+  % ==========================================================================
+  % 4. MULTI-SCALE 3D DECODER (Scaled Tensor Slabs, symmetric 1.38 cm pitch)
+  % ==========================================================================
+  \tenslab{d3}{14.96, 0.0}{0.44}{0.80}{0.26}{acSageFill}{acSageEdge}
+  \tenslab{d2}{16.44, 0.0}{0.32}{1.12}{0.24}{acSageFill}{acSageEdge}
+  \tenslab{d1}{17.82, 0.0}{0.22}{1.48}{0.22}{acSageFill}{acSageEdge}
+
+  \draw[arr] (radd.east) -- (d3-w);
+  \draw[arr] (d3-e) -- (d2-w);
+  \draw[arr] (d2-e) -- (d1-w);
+
+  \node[dim] (dd3) at (15.26, \dimY) {$256$\\[0.5pt]$H/4{\times}W/4$};
+  \node[dim] (dd2) at (16.68, \dimY) {$128$\\[0.5pt]$H/2{\times}W/2$};
+  \node[dim] (dd1) at (18.00, \dimY) {$64$\\[0.5pt]$H{\times}W$};
+
+  % ==========================================================================
+  % 5. OUTPUT SCHEMATIC THUMBNAIL + TRAINING-ONLY SUPERVISION
+  % ==========================================================================
+  \begin{scope}[shift={(19.16, -0.68)}]
+    \filldraw[fill=acSageFill!30!white, draw=acInk, line width=0.65pt, rounded corners=1pt]
+      (0,0) rectangle (1.36,1.36);
+    \fill[acSageEdge!55] (0.08,0.08) -- (0.56,0.84) -- (1.02,0.08) -- cycle;
+    \fill[acSteelEdge!50] (0.56,0.08) -- (0.94,0.62) -- (1.28,0.08) -- cycle;
+    \fill[acSandEdge!70] (1.04,1.06) circle (0.14);
+    \coordinate (out_w) at (0, 0.68);
+    \node[below=1.5mm, align=center] (out_lbl) at (0.68, 0) {
+      \textbf{Output} $\hat{\mathbf{I}}$\\[1pt]
+      \tiny\textcolor{acMuted}{$3{\times}H{\times}W$}
+    };
+  \end{scope}
+  \draw[arr] (d1-e) -- (out_w);
+
+  % ==========================================================================
+  % 6. EQUAL-HEIGHT TRIPTYCH CONTAINERS (CLEAN GUTTERS, LABELS BELOW -> ZERO CROSSING!)
+  % ==========================================================================
+  \begin{scope}[on background layer]
+    \node[panel, fit={(2.16,\panelTop)(5.78,\panelBot)(e1-n)(de1)(de2)(de3)}, inner sep=5pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acSteelEdge]below:Encoder ($\downarrow 4\times$)}] (enc_grp) {};
+
+    \node[panel, fit={(6.52,\panelTop)(13.94,\panelBot)(split)(loc)(spec)(cat-n)(cat_lbl)(radd)(id_lbl)}, inner sep=5pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acInk]below:Dual-Domain Core ($\times N$)}] (core_grp) {};
+
+    \node[panel, fit={(14.68,\panelTop)(18.42,\panelBot)(d1-n)(dd3)(dd2)(dd1)}, inner sep=5pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acSageEdge]below:Decoder ($\uparrow 4\times$)}] (dec_grp) {};
+  \end{scope}
+
+  % Training-only Loss placed RELATIVE to dec_grp.south (clears Decoder title cleanly!)
+  \node[mod, fill=acSandFill, draw=acSandEdge, minimum width=31mm] (loss)
+    at ($(dec_grp.south)+(0.15, -1.25)$) {
+    \textbf{Joint Loss} \tiny(Training Only)\\[1pt]
+    \tiny $\mathcal{L} = \mathcal{L}_{\text{rec}} + \lambda\mathcal{L}_{\text{freq}}$
+  };
+  \draw[skip] (out_lbl.south) |- (loss.east);
+
+  % Multi-scale skip rails cleanly spaced ABOVE all containers (zero title collision!)
+  \draw[skip] (e2-n) -- (e2-n |- 0, 1.80) -| (d2-n)
+    node[pos=0.25, above=1.2pt, dim] {Skip ($128{\times}H/2{\times}W/2$)};
+  \draw[skip] (e1-n) -- (e1-n |- 0, 2.38) -| (d1-n)
+    node[pos=0.25, above=1.2pt, dim] {Skip ($64{\times}H{\times}W$)};
 
 \end{tikzpicture}
 \end{document}

@@ -1,0 +1,282 @@
+% ============================================================================
+% Classic Example 05 (Complex — Spatio-Temporal GNN + RNN): T-GCN (Refined)
+% Reference: Zhao et al., "T-GCN: A Temporal Graph Convolutional Network for
+%            Traffic Prediction", IEEE T-ITS 2019 (arXiv:1811.05320)
+% ============================================================================
+\documentclass[tikz,border=4pt]{standalone}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+\definecolor{acInk}{HTML}{232B35}
+\definecolor{acMuted}{HTML}{5A6577}
+\definecolor{acPaper}{HTML}{F7F8FA}
+\definecolor{acBorder}{HTML}{B5BECB}
+\definecolor{acSteelFill}{HTML}{E6EFF8}  \definecolor{acSteelEdge}{HTML}{2E5E94}
+\definecolor{acSageFill}{HTML}{E6F2ED}   \definecolor{acSageEdge}{HTML}{2C6E58}
+\definecolor{acCoralFill}{HTML}{FBECE6}  \definecolor{acCoralEdge}{HTML}{B55231}
+\definecolor{acLavFill}{HTML}{EFEBF7}    \definecolor{acLavEdge}{HTML}{614E91}
+\definecolor{acSandFill}{HTML}{FAF4E3}   \definecolor{acSandEdge}{HTML}{9C7426}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  mod/.style={
+    rectangle, rounded corners=2pt, line width=0.6pt,
+    align=center, inner xsep=4pt, inner ysep=3pt,
+    text=acInk, minimum height=7mm
+  },
+  sub/.style={
+    rectangle, rounded corners=1.8pt, line width=0.55pt,
+    align=center, inner xsep=3.2pt, inner ysep=2.2pt,
+    text=acInk, font=\sffamily\tiny, minimum height=5.8mm
+  },
+  panel/.style={
+    rectangle, rounded corners=3pt, draw=acBorder,
+    fill=acPaper, densely dashed, line width=0.55pt, inner sep=6pt
+  },
+  inset/.style={
+    rectangle, rounded corners=3pt, draw=acBorder,
+    fill=white, line width=0.6pt, inner sep=6pt
+  },
+  op/.style={circle, draw=acInk, fill=white, line width=0.55pt, inner sep=0.6pt, minimum size=3.9mm, font=\tiny\bfseries},
+  arr/.style={-{Stealth[length=1.7mm,width=1.15mm]}, line width=0.68pt, draw=acInk},
+  sarr/.style={-{Stealth[length=1.6mm,width=1.1mm]}, line width=0.65pt, densely dashed, draw=acMuted},
+  harr/.style={-{Stealth[length=1.7mm,width=1.15mm]}, line width=0.72pt, draw=acSageEdge},
+  dim/.style={font=\sffamily\tiny, text=acMuted}
+]
+
+  % ==========================================================================
+  % (a) MACRO UNROLLED T-GCN SPATIO-TEMPORAL PIPELINE (TOP ROW)
+  % ==========================================================================
+  % Stacked Temporal Graph Snapshots X_{t-n} ... X_t (Left)
+  \begin{scope}[shift={(0.0, 1.55)}]
+    \foreach \i/\col in {2/acSteelFill!40!white, 1/acSteelFill!70!white, 0/acSteelFill}{%
+      \pgfmathsetmacro{\ox}{\i*0.20}%
+      \pgfmathsetmacro{\oy}{\i*0.18}%
+      \filldraw[fill=\col, draw=acSteelEdge, line width=0.55pt, rounded corners=1pt]
+        (\ox,\oy) rectangle (\ox+1.35,\oy+1.25);
+    }
+    % Staggered time stamps on exposed stacked tabs (zero crowding)
+    \node[font=\sffamily\tiny, text=acSteelEdge] at (0.68,1.52) {$t{-}2$};
+    \node[font=\sffamily\tiny, text=acSteelEdge] at (1.02,1.34) {$t{-}1$};
+    \node[font=\sffamily\tiny\bfseries, text=acSteelEdge] at (1.14,1.10) {$X_t$};
+    % 4-node road graph on front snapshot
+    \coordinate (n1) at (0.36, 0.88);
+    \coordinate (n2) at (0.96, 0.90);
+    \coordinate (n3) at (0.34, 0.30);
+    \coordinate (n4) at (0.96, 0.28);
+    \draw[acInk!75, line width=0.55pt] (n1)--(n2)--(n4)--(n3)--(n1) (n1)--(n4);
+    \foreach \nd in {n2,n3,n4}{\filldraw[fill=white, draw=acSteelEdge, line width=0.55pt] (\nd) circle (2.1pt);}
+    \filldraw[fill=acCoralFill, draw=acCoralEdge, line width=0.6pt] (n1) circle (2.3pt);
+
+    \node[below=1.4mm, align=center] (seq_lbl) at (0.78, 0) {
+      \textbf{Graph Sequence}\\[1pt]
+      \tiny $G{=}(V,E),\;X_{t-n}\dots X_t$\\[1.5pt]
+      \tiny $X_\tau \in \mathbb{R}^{N\times P}$
+    };
+    \coordinate (seq_e) at (1.78, 0.72);
+  \end{scope}
+
+  % Incoming history ellipsis + 3 Unrolled Weight-Shared T-GCN Cells
+  \node[font=\sffamily\scriptsize\bfseries, text=acMuted] (hdots) at (2.85, 2.27) {$\cdots$};
+  \node[mod, fill=acSteelFill, draw=acSteelEdge, minimum width=21mm, minimum height=9.5mm] (cell1) at (5.10, 2.27)
+    {\textbf{T-GCN Cell}\\[-1pt]\tiny step $t{-}2$};
+  \node[mod, fill=acSteelFill, draw=acSteelEdge, minimum width=21mm, minimum height=9.5mm] (cell2) at (8.30, 2.27)
+    {\textbf{T-GCN Cell}\\[-1pt]\tiny step $t{-}1$};
+  \node[mod, fill=acCoralFill, draw=acCoralEdge, line width=0.8pt, minimum width=21mm, minimum height=9.5mm] (cell3) at (11.50, 2.27)
+    {\textbf{T-GCN Cell}\\[-1pt]\tiny step $t$};
+
+  % Temporal step inputs below each cell + clean sequence unroll bus from Graph Sequence
+  \node[dim, text=acInk] (xt1) at (5.10, 1.18) {$X_{t-2}, A$};
+  \node[dim, text=acInk] (xt2) at (8.30, 1.18) {$X_{t-1}, A$};
+  \node[dim, text=acInk] (xt3) at (11.50, 1.18) {$X_t, A$};
+  \draw[arr] (xt1.north) -- (cell1.south);
+  \draw[arr] (xt2.north) -- (cell2.south);
+  \draw[arr] (xt3.north) -- (cell3.south);
+
+  % Sequence unroll bus feeding ALL time steps (not just t-2!)
+  \coordinate (seq_bus) at (2.30, 0.72);
+  \draw[sarr] (seq_e) -- (2.30, 2.27) -- (seq_bus) -| (xt1.south);
+  \draw[sarr] (seq_bus) -| (xt2.south);
+  \draw[sarr] (seq_bus) -| (xt3.south);
+  \node[dim, anchor=west] (unroll_lbl) at (2.42, 0.52) {\textit{Unroll $\tau = t{-}n \dots t$}};
+
+  % Hidden state recurrence ... -> h_{t-3} -> h_{t-2} -> h_{t-1} -> h_t
+  \draw[harr] (hdots.east) -- (cell1.west) node[midway, above=1pt, font=\sffamily\tiny\bfseries, text=acSageEdge] {$\mathbf{h}_{t-3}$};
+  \draw[harr] (cell1.east) -- (cell2.west) node[midway, above=1pt, font=\sffamily\tiny\bfseries, text=acSageEdge] {$\mathbf{h}_{t-2}$};
+  \draw[harr] (cell2.east) -- (cell3.west) node[midway, above=1pt, font=\sffamily\tiny\bfseries, text=acSageEdge] {$\mathbf{h}_{t-1}$};
+
+  % Clean T-fork shared-weights indicator bar STRICTLY BELOW its label
+  \draw[densely dotted, line width=0.7pt, draw=acSteelEdge] (cell1.north) -- ++(0,0.40) -| (cell3.north);
+  \draw[densely dotted, line width=0.7pt, draw=acSteelEdge] (cell2.north) -- ++(0,0.40);
+  \node[font=\sffamily\tiny\bfseries, text=acSteelEdge] (sh_lbl) at (8.30, 3.36)
+    {Shared spatial \& recurrent weights across time};
+
+  % Final FC Head -> Segmented Multi-Horizon Prediction Grid (N x T)
+  \node[mod, fill=acSageFill, draw=acSageEdge, minimum width=18mm] (fc) at (14.60, 2.27)
+    {\textbf{Linear FC}\\[-1pt]\tiny $H \to N{\times}T$};
+  \draw[harr] (cell3.east) -- (fc.west) node[midway, above=1pt, font=\sffamily\tiny\bfseries, text=acSageEdge] {$\mathbf{h}_t$};
+
+  \begin{scope}[shift={(16.65, 1.54)}]
+    \foreach \iy in {0,1,2,3}{%
+      \filldraw[fill=acSageFill!75!white, draw=acSageEdge, line width=0.55pt]
+        (0,\iy*0.36) rectangle (0.42,\iy*0.36+0.36);
+      \filldraw[fill=acSageFill!45!white, draw=acSageEdge, line width=0.55pt]
+        (0.42,\iy*0.36) rectangle (0.84,\iy*0.36+0.36);
+    }
+    \node[dim, above=0.5mm] at (0.42, 1.44) {$T$};
+    \node[dim, right=0.5mm] at (0.84, 0.72) {$N$};
+    \node[below=1.0mm, align=center] (pred_lbl) at (0.42, 0) {
+      \textbf{Forecast}\\[-1pt]
+      \tiny $\hat{Y}_{t+1\dots t+T}$\\[1pt]
+      \tiny\textcolor{acMuted}{$\mathcal{L}{=}\|Y{-}\hat{Y}\|_2{+}\lambda\mathcal{L}_{\text{reg}}$}
+    };
+    \coordinate (pred_w) at (0, 0.72);
+  \end{scope}
+  \draw[arr] (fc.east) -- (pred_w);
+
+  % ==========================================================================
+  % (b) BOTTOM-LEFT INSET: 2-LAYER SPECTRAL GCN ON DUAL TILTED GRAPH PLANES
+  % ==========================================================================
+  \begin{scope}[shift={(0.20, -3.25)}]
+    % Left tilted plane (Input Graph X_t)
+    \filldraw[fill=acSteelFill!35!white, draw=acSteelEdge, densely dashed, line width=0.55pt]
+      (0.0,0.22) -- (0.90,1.90) -- (2.90,1.90) -- (2.00,0.22) -- cycle;
+    % Perspective-sheared 1-hop neighborhood hull
+    \fill[acSandFill, opacity=0.88, rotate around={24:(1.38,1.12)}] (1.38,1.12) ellipse (0.64 and 0.42);
+
+    % Center target + 5 non-collinear 1-hop neighbors + 4 outer 2-hop white nodes
+    \coordinate (g1) at (1.36, 1.12); % center (coral)
+    \coordinate (g2) at (1.12, 1.56); % 1-hop top-left
+    \coordinate (g3) at (1.82, 1.48); % 1-hop top-right
+    \coordinate (g4) at (0.88, 0.96); % 1-hop mid-left
+    \coordinate (g5) at (1.28, 0.70); % 1-hop bottom
+    \coordinate (g6) at (1.84, 0.94); % 1-hop right
+    % Outer 2-hop nodes (white) on multiple sides for instant locality contrast
+    \coordinate (o1) at (2.38, 1.66);
+    \coordinate (o2) at (2.28, 1.14);
+    \coordinate (o3) at (1.72, 0.42);
+    \coordinate (o4) at (0.60, 0.48);
+
+    \draw[acInk!60, line width=0.48pt]
+      (g1)--(g2) (g1)--(g3) (g1)--(g4) (g1)--(g5) (g1)--(g6)
+      (g2)--(g3)--(o1)--(o2)--(g6)--(g3) (g4)--(o4)--(g5)--(o3)--(g6);
+    \foreach \p in {o1,o2,o3,o4}{\filldraw[fill=white, draw=acMuted, line width=0.48pt] (\p) circle (2.0pt);}
+    \foreach \p in {g2,g3,g4,g5,g6}{\filldraw[fill=acSteelFill, draw=acSteelEdge, line width=0.52pt] (\p) circle (2.2pt);}
+    \filldraw[fill=acCoralFill, draw=acCoralEdge, line width=0.65pt] (g1) circle (2.5pt);
+    \node[dim] (pl_lbl) at (1.25,-0.04) {Input Graph $(A, X_t)$};
+
+    % Right tilted plane (slightly offset vertically for non-collinear rays!)
+    \filldraw[fill=acSageFill!35!white, draw=acSageEdge, densely dashed, line width=0.55pt]
+      (3.85,0.30) -- (4.75,1.98) -- (6.75,1.98) -- (5.85,0.30) -- cycle;
+    \coordinate (r1) at (5.21, 1.20);
+    \coordinate (r2) at (4.97, 1.64);
+    \coordinate (r3) at (5.67, 1.56);
+    \coordinate (r4) at (4.73, 1.04);
+    \coordinate (r5) at (5.13, 0.78);
+    \coordinate (r6) at (5.69, 1.02);
+    \coordinate (ro1) at (6.23, 1.74);
+    \coordinate (ro2) at (6.13, 1.22);
+    \coordinate (ro3) at (5.57, 0.50);
+    \coordinate (ro4) at (4.45, 0.56);
+    \draw[acInk!45, line width=0.42pt]
+      (r1)--(r2) (r1)--(r3) (r1)--(r4) (r1)--(r5) (r1)--(r6)
+      (r2)--(r3)--(ro1)--(ro2)--(r6)--(r3) (r4)--(ro4)--(r5)--(ro3)--(r6);
+    \foreach \p in {r2,r3,r4,r5,r6,ro1,ro2,ro3,ro4}{\filldraw[fill=white, draw=acSageEdge!80, line width=0.42pt] (\p) circle (1.9pt);}
+    \filldraw[fill=acCoralFill, draw=acCoralEdge, line width=0.7pt] (r1) circle (2.7pt);
+    \node[dim] (pr_lbl) at (5.10,-0.04) {Spatial Features $X_t' = f(A, X_t)$};
+
+    % Clean non-smudged crimson aggregation rays (shortened before target rim)
+    \foreach \src in {g1,g2,g3,g4,g5,g6}{%
+      \draw[-{Stealth[length=1.35mm,width=0.9mm]}, acCoralEdge!80, line width=0.52pt, shorten >=3.4pt] (\src) -- (r1);
+    }
+
+    \node[font=\sffamily\tiny, text=acInk, anchor=west] (gcn_eq) at (0.20,-0.46)
+      {$f(X,A) = \sigma\!\big(\hat{A}\,\text{ReLU}(\hat{A}XW_0)W_1\big),\quad \hat{A} = \tilde{D}^{-1/2}\tilde{A}\tilde{D}^{-1/2}$};
+    \coordinate (pb_ne) at (6.80, 2.04);
+  \end{scope}
+
+  % ==========================================================================
+  % (c) BOTTOM-RIGHT INSET: CLEAN DUAL-RAIL PORT-EXCLUSIVE T-GCN CELL CIRCUIT
+  % ==========================================================================
+  \begin{scope}[shift={(8.25, -3.25)}]
+    % Spatial GCN sub-module at bottom-left
+    \node[sub, fill=acSteelFill, draw=acSteelEdge, minimum width=15mm] (c_gc) at (0.85, 0.40)
+      {\textbf{2L GCN}\\[-1pt]$f(A, X_t)$};
+    \node[dim, text=acInk] (c_xin) at (0.85, -0.40) {$X_t, A$};
+    \draw[arr] (c_xin.north) -- (c_gc.south);
+
+    % Top recurrent highway h_{t-1} -> h_t (y = 1.85)
+    \node[dim, text=acSageEdge, font=\sffamily\tiny\bfseries] (c_hprev) at (0.05, 1.85) {$\mathbf{h}_{t-1}$};
+
+    % Gates u_t, r_t, c_t (generous vertical clearance)
+    \node[sub, fill=acSandFill, draw=acSandEdge, minimum width=15mm] (c_u) at (3.45, 1.12)
+      {Update $\mathbf{u}_t$\\[-1pt]$\sigma(\cdot)$};
+    \node[sub, fill=acSandFill, draw=acSandEdge, minimum width=15mm] (c_r) at (3.45, 0.12)
+      {Reset $\mathbf{r}_t$\\[-1pt]$\sigma(\cdot)$};
+    \node[op] (c_mulr) at (5.15, 0.12) {$\odot$};
+    \node[sub, fill=acLavFill, draw=acLavEdge, minimum width=15mm] (c_c) at (6.65, 0.12)
+      {Cand.\ $\mathbf{c}_t$\\[-1pt]$\tanh(\cdot)$};
+
+    % State update: h_t = u_t * h_{t-1} + (1 - u_t) * c_t (STRICTLY DISTINCT PORTS!)
+    \node[op] (c_mulu) at (5.15, 1.85) {$\odot$};
+    \node[sub, fill=white, draw=acInk!70, minimum width=7.5mm, minimum height=4.4mm] (c_1mu) at (6.65, 1.12) {$1{-}$};
+    \node[op] (c_mulc) at (7.95, 1.12) {$\odot$}; % SAME y as c_1mu -> West in, South in, North out!
+    \node[op] (c_add)  at (7.95, 1.85) {$+$};
+    \node[dim, text=acSageEdge, font=\sffamily\tiny\bfseries] (c_hout) at (8.85, 1.85) {$\mathbf{h}_t$};
+
+    % --- RAIL 1 (Dark Ink, x = 1.95): X'_t = f(A, X_t) -> lower-west of u_t, r_t & bottom of c_t ---
+    \coordinate (x_rail) at (1.95, 0.40);
+    \draw[line width=0.68pt, draw=acInk] (c_gc.east) -- (x_rail);
+    \fill[acInk] (x_rail) circle (1.2pt);
+    \draw[arr] (x_rail) |- ($(c_u.west)+(0,-0.12)$);
+    \draw[arr] (x_rail) |- ($(c_r.west)+(0,-0.12)$);
+    \draw[arr] (x_rail) -- (1.95,-0.46) -| (c_c.south);
+
+    % --- RAIL 2 (Sage Green, x = 2.30, offset 3.5mm right): h_{t-1} -> upper-west of u_t AND r_t ---
+    \draw[harr] (c_hprev.east) -- (c_mulu.west);
+    \fill[acSageEdge] (2.30, 1.85) circle (1.2pt);
+    \draw[harr] (2.30, 1.85) |- ($(c_u.west)+(0, 0.12)$);
+    \draw[harr] (2.30, 1.85) |- ($(c_r.west)+(0, 0.12)$);
+    % Dedicated vertical drop of h_{t-1} at x = 5.15 straight to c_mulr.north (clears Reset box completely!)
+    \fill[acSageEdge] (4.55, 1.85) circle (1.2pt);
+    \draw[harr] (4.55, 1.85) -- (4.55, 0.62) -| (c_mulr.north);
+
+    % --- Clean port-exclusive connections between gates & operators ---
+    \draw[arr] (c_u.east) -- (4.65, 1.12) -- (c_1mu.west);
+    \fill[acInk] (5.15, 1.12) circle (1.2pt);
+    \draw[arr] (5.15, 1.12) -- (c_mulu.south);
+    \draw[arr] (c_r.east) -- (c_mulr.west);
+    \draw[arr] (c_mulr.east) -- (c_c.west);
+    \draw[arr] (c_1mu.east) -- (c_mulc.west);   % West port
+    \draw[arr] (c_c.east) -| (c_mulc.south);    % South port
+    \draw[arr] (c_mulc.north) -- (c_add.south); % North port -> exclusively to +
+    \draw[harr] (c_mulu.east) -- (c_add.west);
+    \draw[harr] (c_add.east) -- (c_hout.west);
+
+    \coordinate (pc_bot) at (1.95,-0.52);
+  \end{scope}
+
+  % ==========================================================================
+  % BACKGROUND CONTAINERS (ALL LABELS EXPLICITLY INSIDE FIT!)
+  % ==========================================================================
+  \begin{scope}[on background layer]
+    \node[panel, fit={(hdots)(cell1)(cell3)(xt1)(sh_lbl)(fc)(seq_bus)(unroll_lbl)}, inner ysep=6pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acInk]above:(a) Unrolled Spatio-Temporal T-GCN Architecture}] (pa) {};
+
+    \node[inset, fit={(0.15,-3.76)(pb_ne)(gcn_eq)}, inner ysep=5.5pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acSteelEdge]above:(b) Spatial Dependence via 2-Layer GCN}] (pb) {};
+
+    \node[inset, fit={(c_hprev)(c_hout)(c_xin)(pc_bot)(17.25,-1.25)}, inner ysep=5.5pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acCoralEdge, anchor=south west]north west:(c) Single T-GCN Cell (2L GCN + GRU Gating)}] (pc) {};
+  \end{scope}
+
+  % Foreground non-clipping zoom callout cleanly routed around xt3 and (c)'s title into pc.north
+  \draw[-{Stealth[length=1.55mm,width=1.05mm]}, densely dotted, line width=0.75pt, draw=acCoralEdge!85]
+    ($(cell3.south)+(0.85,0)$) -- ++(0,-2.08) -| (pc.north -| 15.80,0);
+
+\end{tikzpicture}
+\end{document}

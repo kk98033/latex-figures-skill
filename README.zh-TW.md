@@ -5,33 +5,35 @@
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-SKILL.md-2E5E94)](skills/latex-figures/SKILL.md)
+[![Version](https://img.shields.io/badge/Version-v1.1.0-614E91)](plugin.json)
 [![LaTeX / TikZ](https://img.shields.io/badge/LaTeX-TikZ%20%7C%20PGFPlots-2C6E58)](skills/latex-figures/examples/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-B55231.svg)](LICENSE)
 
 `latex-figures-skill` 遵循開放的 **`SKILL.md`** 標準，同時相容 **Google Antigravity**、**Claude Code**、**Cursor** 與 **Codex**，讓 AI Agent 直接產出符合 **CVPR / ICCV / NeurIPS / ICML / IEEE / Nature 與碩博論文** 發表水準的向量圖表。
 
-### 為什麼需要這個 Skill？
+### 為什麼需要這個 Skill？（`v1.1.0` 重磅升級）
 
-一般讓 AI 直接寫 TikZ 或畫架構圖，最常出現「滿版千篇一律的圓角文字框（像簡報而不像論文）」、「座標亂撞、箭頭穿字」、「漏分號或漏載 `usetikzlibrary` 編譯失敗」等問題。本 Skill 透過三層機制根治這些痛點：
+一般讓 AI 直接寫 TikZ 或畫架構圖，最常出現「滿版千篇一律的圓角文字框（像簡報而不像論文）」、「座標亂撞、箭頭穿字」、「漏分號或漏載 `usetikzlibrary` 編譯失敗」等問題。本 Skill 透過四層機制根治這些痛點：
 
-1. **頂會學術視覺規範（Anti-Dashboard Rules）**：
-   - 以**等距 3D 立體張量塊**直觀表達 CNN / FPN / U-Net 的解析度縮放與通道深度。
-   - 內嵌輕量向量縮圖（原圖、遮罩切片、線稿／網點、2D FFT 頻譜格網）與 `(a)/(b)/(c)` 模組細節展開子圖。
-   - 採用低飽和莫蘭迪學術配色與 Okabe-Ito 色盲／黑白友善色票，嚴格對齊期刊單／雙欄原生寬度（`18–22 cm`），避免過度縮放導致字體過小。
-2. **依圖種自動選用最佳引擎**：
+1. **視覺語意藍圖（`Step 1.5`）與 7 大模型家族視覺原語（`v1.1.0`）**：
+   - 下筆寫 TikZ 前強制規劃 5 大語意映射（資料軸向、權重共享、時間／層級展開、分段張量串接、凍結／可訓練雙重編碼），**明文禁止退化為千篇一律的水平方塊鏈**。
+   - 內建 7 大模型家族即抄即用巨集：等距 3D 立體張量塊（`\tenslab`）、時序圖卡片與傾斜 1-hop/2-hop 圖平面、雙軌獨立埠位 GRU 門控電路、分段特徵串接條（`\concatbar`）、階層式 Patch Merging 與偏移視窗格網、冰藍雪花凍結編碼（`\snowflake`）、學習查詢條（`\querystrip`）與二值注意力遮罩矩陣（`\attnmask`）。
+2. **12 條頂會版面、幾何與走線不變量（`v1.1.0`）**：
+   - 統整真實頂會論文基準校對出的 12 條幾何鐵律：全標註 `fit` 包覆、背景容器繪製順序、相對面板走廊定位、窄距維度拉高引線、前景走廊放大引線、單一基線對齊、單樣本靜默省略 Batch 軸、緊湊行內指數、雙軌獨立埠位、零死端輸出與圖形色塊圖例。
+3. **依圖種自動選用最佳引擎**：
    - **架構圖／流程圖**：純 LaTeX **TikZ**（`standalone` 獨立可編譯 `.tex`）。
    - **簡潔統計圖**：純 LaTeX **PGFPlots**（`compat=1.18` + `groupplots`）。
    - **密集數據圖／誤差帶／熱力圖**：Python **Matplotlib**（`uv run` 零污染執行，強制 `pdf.fonttype = 42` 通過 IEEE PDF eXpress 驗證，同步匯出向量 `.pdf`＋300 DPI `.png`＋`.pgf`）。
    - **表格與演算法**：附 `booktabs` 三線表與 `algorithm2e` 偽代碼規範。
-3. **靜態 QA ＋ 本機編譯轉圖視覺閉環**：
-   - 內建 [`latex_figure_qa.py`](skills/latex-figures/scripts/latex_figure_qa.py) 自動抓出括號不平衡、環境未配對、TikZ 漏分號 `;`、未宣告 `\usetikzlibrary`、`fit=` / `calc` 解析地雷、巢狀 `\tikz` 與中文 `xeCJK` 編譯需求。
-   - 若本機有安裝 **Tectonic / XeLaTeX / pdfLaTeX**，腳本會自動編譯成向量 `.pdf` 並透過 `PyMuPDF` 轉成 **300 DPI `.png`**，強制 Agent 親眼看圖檢查有無重疊、壓線或裁切，修到零瑕疵才交付。
+4. **靜態 QA ＋ 7 道視覺驗收閉環**：
+   - 內建 [`latex_figure_qa.py`](skills/latex-figures/scripts/latex_figure_qa.py) 自動抓出括號不平衡、環境未配對、TikZ 漏分號 `;`、未宣告 `\usetikzlibrary`、`fit=` / `calc` 地雷、中文 `xeCJK` 需求，以及 `v1.1.0` 新增的規則洩漏字串、上下標 `\frac` 與多餘 Batch 軸 `B×` 警告。
+   - 若本機有安裝 **Tectonic / XeLaTeX / pdfLaTeX**，腳本會自動編譯成向量 `.pdf` 並透過 `PyMuPDF` 轉成 **300 DPI `.png`**，強制 Agent 依 7 道視覺關卡逐項檢驗（含 **Gate 7：去文字可讀性與機制完整度**），修到零瑕疵才交付。
 
 ---
 
-## 經典模型範例展示（由簡單 → 複雜）
+## 經典模型範例展示（7 大架構：由簡單 → 複雜）
 
-以下範例全部由本 Skill 以純 LaTeX / TikZ 與 Matplotlib 實編產出並通過視覺 QA；可檢視 2 頁合訂向量手冊：[`classics_showcase.pdf`](skills/latex-figures/examples/classics/classics_showcase.pdf)。
+以下範例全部由本 Skill 以純 LaTeX / TikZ 與 Matplotlib 實編產出並通過高解析視覺 QA；可檢視 4 頁合訂向量手冊：[`classics_showcase.pdf`](skills/latex-figures/examples/classics/classics_showcase.pdf)。
 
 ### Level 1（簡單）：ResNet 殘差與瓶頸模組 *(He et al., CVPR 2016)*
 [`classic_01_resnet.tex`](skills/latex-figures/examples/classics/classic_01_resnet.tex)
@@ -59,6 +61,27 @@
 
 <p align="center">
   <img src="assets/classic_04_latent_diffusion.png" alt="Latent Diffusion 架構範例" width="98%">
+</p>
+
+### Level 5（複雜 — 時空圖神經網路＋循環門控）：T-GCN *(Zhao et al., IEEE T-ITS 2019)*
+[`classic_05_tgcn_spatiotemporal.tex`](skills/latex-figures/examples/classics/classic_05_tgcn_spatiotemporal.tex)
+
+<p align="center">
+  <img src="assets/classic_05_tgcn_spatiotemporal.png" alt="T-GCN 時空圖神經網路與 GRU 電路範例" width="98%">
+</p>
+
+### Level 6（複雜 — 階層式視覺 Transformer）：Swin Transformer *(Liu et al., ICCV 2021 Best Paper)*
+[`classic_06_swin_transformer.tex`](skills/latex-figures/examples/classics/classic_06_swin_transformer.tex)
+
+<p align="center">
+  <img src="assets/classic_06_swin_transformer.png" alt="Swin Transformer 階層式金字塔與偏移視窗範例" width="98%">
+</p>
+
+### Level 7（複雜 — 多模態視覺語言模型）：BLIP-2 *(Li et al., ICML 2023)*
+[`classic_07_blip2_multimodal.tex`](skills/latex-figures/examples/classics/classic_07_blip2_multimodal.tex)
+
+<p align="center">
+  <img src="assets/classic_07_blip2_multimodal.png" alt="BLIP-2 凍結 ViT、Q-Former 與凍結 LLM 多模態架構範例" width="98%">
 </p>
 
 ### 期刊數據圖表範例（Matplotlib 向量 PDF ＋ 300 DPI PNG ＋ PGF）

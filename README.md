@@ -5,21 +5,23 @@
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-SKILL.md-2E5E94)](skills/latex-figures/SKILL.md)
+[![Version](https://img.shields.io/badge/Version-v1.1.0-614E91)](plugin.json)
 [![LaTeX / TikZ](https://img.shields.io/badge/LaTeX-TikZ%20%7C%20PGFPlots-2C6E58)](skills/latex-figures/examples/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-B55231.svg)](LICENSE)
 
 `latex-figures-skill` turns AI coding agents (**Antigravity**, **Claude Code**, **Cursor**, **Codex**, and any tool supporting the open `SKILL.md` standard) into disciplined academic figure designers for top venues (**CVPR, ICCV, NeurIPS, ICML, IEEE, Nature, and theses**).
 
 Instead of generating cluttered box-and-arrow slides or broken TikZ code with overlapping labels, this skill enforces:
-- **Top-Venue Visual Grammar**: Scaled 3D feature tensor slabs, lightweight schematic thumbnails, `(a)/(b)/(c)` sub-module insets, restrained colorblind-safe palettes, and native `18–22 cm` double-column geometry.
+- **Visual Semantics Blueprint (`Step 1.5`) & 7 Model-Family Visual Primitives (`v1.1.0`)**: Explicitly maps data axes, weight sharing, temporal/block unrolling, segmented feature concatenation, and frozen vs. trainable bridges onto domain primitives (scaled 3D tensor slabs, tilted 1-hop/2-hop graph planes, dual-rail GRU circuits, shifted-window grids, colored query strips, binary attention masks) — explicitly forbidding uniform horizontal box-chains.
+- **12 Top-Venue Layout, Geometry & Routing Invariants (`v1.1.0`)**: Enforces fit-everything framing, background-layer container draw order, relative inter-panel corridors, foreground gutter callouts, single-baseline alignment, port-exclusive operators, silent single-sample notation, and graphic swatch legends within native `18–22 cm` double-column geometry.
 - **Right Backend for Each Figure**: Pure **TikZ** for architectures/flowcharts, **PGFPlots** for compact native plots, **Matplotlib (`uv run`)** with Type-42 TrueType fonts (`.pdf` + `.png` + `.pgf`) for dense statistical plots, plus `booktabs` tables & `algorithm2e` pseudocode.
-- **Automated Syntax QA + Visual Inspection Loop**: Bundled [`latex_figure_qa.py`](skills/latex-figures/scripts/latex_figure_qa.py) checks delimiters, missing TikZ `;` terminators, undeclared `\usetikzlibrary` dependencies, `fit=` / `calc` pitfalls, and CJK `xeCJK` requirements — then automatically compiles with local **Tectonic / XeLaTeX / pdfLaTeX** and renders **300 DPI PNGs** so the agent visually inspects and fixes overlaps before delivery.
+- **Automated Syntax QA + 7-Gate Visual Inspection Loop**: Bundled [`latex_figure_qa.py`](skills/latex-figures/scripts/latex_figure_qa.py) checks delimiters, missing TikZ `;` terminators, undeclared `\usetikzlibrary` dependencies, `fit=` / `calc` pitfalls, CJK `xeCJK` requirements, leaked meta-text, cramped exponent fractions, and explicit batch axes — then compiles with local **Tectonic / XeLaTeX / pdfLaTeX** and renders **300 DPI PNGs** verified against 7 visual gates including **Gate 7 (De-Texted Readability & Mechanism Fidelity)**.
 
 ---
 
-## Showcase Gallery (Simple → Complex)
+## Showcase Gallery (7 Classic Architectures: Simple → Complex)
 
-Every figure below is 100% pure LaTeX/TikZ or Python Matplotlib generated and verified through this skill's compile-and-inspect loop. See [`classics_showcase.pdf`](skills/latex-figures/examples/classics/classics_showcase.pdf) for the compiled 2-page PDF gallery.
+Every figure below is 100% pure LaTeX/TikZ or Python Matplotlib generated and verified through this skill's compile-and-inspect loop. See [`classics_showcase.pdf`](skills/latex-figures/examples/classics/classics_showcase.pdf) for the compiled 4-page PDF gallery covering all 7 architectures.
 
 ### Level 1 (Simple): ResNet Basic & Bottleneck Blocks *(He et al., CVPR 2016)*
 [`classic_01_resnet.tex`](skills/latex-figures/examples/classics/classic_01_resnet.tex)
@@ -47,6 +49,27 @@ Every figure below is 100% pure LaTeX/TikZ or Python Matplotlib generated and ve
 
 <p align="center">
   <img src="assets/classic_04_latent_diffusion.png" alt="Latent Diffusion Model Architecture" width="98%">
+</p>
+
+### Level 5 (Complex — Spatio-Temporal GNN + RNN): T-GCN *(Zhao et al., IEEE T-ITS 2019)*
+[`classic_05_tgcn_spatiotemporal.tex`](skills/latex-figures/examples/classics/classic_05_tgcn_spatiotemporal.tex)
+
+<p align="center">
+  <img src="assets/classic_05_tgcn_spatiotemporal.png" alt="T-GCN Spatio-Temporal GNN + GRU Architecture" width="98%">
+</p>
+
+### Level 6 (Complex — Hierarchical Vision Transformer): Swin Transformer *(Liu et al., ICCV 2021 Best Paper)*
+[`classic_06_swin_transformer.tex`](skills/latex-figures/examples/classics/classic_06_swin_transformer.tex)
+
+<p align="center">
+  <img src="assets/classic_06_swin_transformer.png" alt="Swin Transformer Hierarchical ViT and Shifted Windows" width="98%">
+</p>
+
+### Level 7 (Complex — Multimodal VLM): BLIP-2 *(Li et al., ICML 2023)*
+[`classic_07_blip2_multimodal.tex`](skills/latex-figures/examples/classics/classic_07_blip2_multimodal.tex)
+
+<p align="center">
+  <img src="assets/classic_07_blip2_multimodal.png" alt="BLIP-2 Frozen ViT, Q-Former, and Frozen LLM Architecture" width="98%">
 </p>
 
 ### Statistical Data Plots (Matplotlib Type-42 Vector PDF + 300 DPI PNG + PGF)
@@ -133,18 +156,18 @@ latex-figures-skill/
 ├── assets/                                       # High-DPI preview PNGs for README
 └── skills/
     └── latex-figures/
-        ├── SKILL.md                              # Core agent workflow & visual QA loop
+        ├── SKILL.md                              # Core workflow, Step 1.5 blueprint & 7 visual gates
         ├── references/
-        │   ├── design-system.md                  # Venue widths, restrained & Okabe-Ito palettes
-        │   ├── tikz-architectures.md             # 3D slabs, relative anchors, zero-overlap rules
+        │   ├── design-system.md                  # Venue widths, palettes & 12 layout invariants
+        │   ├── tikz-architectures.md             # 7 model-family visual primitives & macros
         │   ├── pgfplots-and-matplotlib.md        # PGFPlots vs. Matplotlib Type-42 PDF/PGF guide
         │   └── latex-tables-and-algorithms.md    # booktabs & algorithm2e standards
         ├── examples/
-        │   ├── method_architecture.tex           # Starter: dual-branch neural architecture
+        │   ├── method_architecture.tex           # Starter: 3D slabs + dual-branch + segmented concat
         │   ├── pipeline_flowchart.tex            # Starter: multi-stage flowchart with fallback
         │   ├── ablation_pgfplots.tex             # Starter: 2-panel pure PGFPlots figure
         │   ├── plot_paper_figure.py              # Starter: uv-runnable Matplotlib paper plot
-        │   └── classics/                         # 4 verified classic architectures + showcase PDF
+        │   └── classics/                         # 7 verified classic architectures + 4-page showcase PDF
         └── scripts/
             └── latex_figure_qa.py                # Static QA + TeX compile + PyMuPDF 300 DPI render
 ```
