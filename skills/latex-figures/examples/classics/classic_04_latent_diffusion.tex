@@ -1,0 +1,236 @@
+% ============================================================================
+% Classic Example 04 (Complex): Latent Diffusion Model (Stable Diffusion)
+% Reference: Rombach et al., "High-Resolution Image Synthesis with Latent
+%            Diffusion Models", CVPR 2022
+% Structure: Pixel Space (Perceptual VAE E/D) + Latent Diffusion Space
+%            (Forward q & Reverse 3D Time-Conditioned U-Net) + Multimodal
+%            Conditioning & Cross-Attention Inset
+% Native width: ~21.6 cm (double-column publication ready)
+% ============================================================================
+\documentclass[tikz,border=4pt]{standalone}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+% --- Restrained Publication Palette ---
+\definecolor{acInk}{HTML}{232B35}
+\definecolor{acMuted}{HTML}{5A6577}
+\definecolor{acPaper}{HTML}{F7F8FA}
+\definecolor{acBorder}{HTML}{B5BECB}
+\definecolor{acSteelFill}{HTML}{E6EFF8}  \definecolor{acSteelEdge}{HTML}{2E5E94}
+\definecolor{acSageFill}{HTML}{E6F2ED}   \definecolor{acSageEdge}{HTML}{2C6E58}
+\definecolor{acCoralFill}{HTML}{FBECE6}  \definecolor{acCoralEdge}{HTML}{B55231}
+\definecolor{acLavFill}{HTML}{EFEBF7}    \definecolor{acLavEdge}{HTML}{614E91}
+\definecolor{acSandFill}{HTML}{FAF4E3}   \definecolor{acSandEdge}{HTML}{9C7426}
+
+% Isometric 3D Tensor Slab centered at (#2)
+\providecommand{\tenslab}[7]{%
+  \begin{scope}[shift={(#2)}]
+    \pgfmathsetmacro{\hh}{#4/2}%
+    \pgfmathsetmacro{\dx}{#5*0.72}%
+    \pgfmathsetmacro{\dy}{#5*0.52}%
+    \filldraw[fill=#6, draw=#7, line width=0.55pt]
+      (0,-\hh) rectangle (#3,\hh);
+    \filldraw[fill=#6!75!white, draw=#7, line width=0.55pt]
+      (0,\hh) -- (\dx,\hh+\dy) -- (#3+\dx,\hh+\dy) -- (#3,\hh) -- cycle;
+    \filldraw[fill=#6!78!#7, draw=#7, line width=0.55pt]
+      (#3,-\hh) -- (#3+\dx,-\hh+\dy) -- (#3+\dx,\hh+\dy) -- (#3,\hh) -- cycle;
+    \coordinate (#1-w) at (0,0);
+    \coordinate (#1-e) at (#3+\dx,0);
+    \coordinate (#1-n) at (#3/2+\dx/2,\hh+\dy);
+    \coordinate (#1-s) at (#3/2,-\hh);
+  \end{scope}%
+}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  mod/.style={
+    rectangle, rounded corners=2pt, line width=0.6pt,
+    align=center, inner xsep=4pt, inner ysep=3pt,
+    text=acInk, minimum height=7.0mm
+  },
+  sub/.style={
+    rectangle, rounded corners=1.8pt, line width=0.55pt,
+    align=center, inner xsep=3.5pt, inner ysep=2.4pt,
+    text=acInk, font=\sffamily\tiny, minimum height=5.8mm
+  },
+  space/.style={
+    rectangle, rounded corners=3.5pt, draw=acBorder,
+    fill=acPaper, densely dashed, line width=0.6pt, inner sep=6.5pt
+  },
+  arr/.style={-{Stealth[length=1.8mm,width=1.2mm]}, line width=0.7pt, draw=acInk},
+  carr/.style={-{Stealth[length=1.7mm,width=1.15mm]}, line width=0.7pt, draw=acCoralEdge},
+  sarr/.style={-{Stealth[length=1.6mm,width=1.1mm]}, line width=0.65pt, densely dashed, draw=acMuted},
+  dim/.style={font=\sffamily\tiny, text=acMuted}
+]
+
+  % ==========================================================================
+  % 1. PIXEL SPACE (LEFT: Image x -> VAE Encoder E -> Latent z)
+  % ==========================================================================
+  % Schematic Input Image Thumbnail x
+  \begin{scope}[shift={(0.0, 1.30)}]
+    \filldraw[fill=acSteelFill!45!white, draw=acInk, line width=0.65pt, rounded corners=1pt]
+      (0,0) rectangle (1.35,1.35);
+    % Minimalist mountain + sun scene
+    \fill[acSandFill] (0.98,1.02) circle (0.16);
+    \fill[acSageEdge!55] (0.04,0.04) -- (0.50,0.72) -- (0.94,0.04) -- cycle;
+    \fill[acSteelEdge!55] (0.54,0.04) -- (0.96,0.58) -- (1.31,0.04) -- cycle;
+    \coordinate (x_e) at (1.35, 0.675);
+    \node[below=1.0mm, align=center] at (0.675,0) {\textbf{Image} $\mathbf{x}$\\[-1pt]\tiny $3{\times}H{\times}W$};
+  \end{scope}
+
+  % Trapezoid VAE Encoder E
+  \filldraw[fill=acSageFill, draw=acSageEdge, line width=0.65pt, rounded corners=1.5pt]
+    (1.92, 1.32) -- (2.92, 1.56) -- (2.92, 2.38) -- (1.92, 2.62) -- cycle;
+  \node[font=\sffamily\scriptsize\bfseries, text=acSageEdge] at (2.42, 1.97) {$\mathcal{E}$};
+  \node[dim, below=0.8mm, align=center] at (2.42, 1.32) {VAE Enc\\($\downarrow f$)};
+  \draw[arr] (x_e) -- (1.92, 1.97);
+
+  % ==========================================================================
+  % 2. LATENT SPACE: DIFFUSION FORWARD q & REVERSE 3D U-NET DENOISING
+  % ==========================================================================
+  % Clean Latent z
+  \tenslab{z0}{3.75, 1.97}{0.26}{0.76}{0.22}{acSteelFill}{acSteelEdge}
+  \node[dim, above=0.6mm of z0-n, text=acInk] {$\mathbf{z}=\mathcal{E}(\mathbf{x})$};
+  \draw[arr] (2.92, 1.97) -- (z0-w);
+
+  % Forward Diffusion Process -> Noisy Latent z_T
+  \tenslab{zt}{5.85, 1.97}{0.26}{0.76}{0.22}{acLavFill}{acLavEdge}
+  % Tiny noise speckles on front face of z_T
+  \foreach \nx/\ny in {5.90/1.70, 5.99/1.88, 5.92/2.12, 6.03/2.22, 5.96/1.98, 6.05/1.75}{
+    \fill[acLavEdge!80] (\nx,\ny) circle (0.45pt);
+  }
+  \node[dim, above=0.6mm of zt-n, text=acInk] {$\mathbf{z}_T \sim \mathcal{N}(0,\mathbf{I})$};
+  \draw[sarr] (z0-e) -- (zt-w) node[midway, above=1pt, dim] {$q(\mathbf{z}_t|\mathbf{z}_0)$}
+                                node[midway, below=1pt, dim] {\textit{Forward}};
+
+  % --- 3D Denoising U-Net epsilon_theta(z_t, t, tau_theta(y)) (x = 7.1 .. 12.9) ---
+  \tenslab{u_e1}{7.25, 2.25}{0.20}{0.90}{0.20}{acSteelFill}{acSteelEdge}
+  \tenslab{u_e2}{8.15, 1.72}{0.26}{0.66}{0.22}{acSteelFill}{acSteelEdge}
+  \tenslab{u_mid}{9.30, 1.25}{0.34}{0.48}{0.24}{acCoralFill}{acCoralEdge}
+  \tenslab{u_d2}{10.65, 1.72}{0.26}{0.66}{0.22}{acSteelFill}{acSteelEdge}
+  \tenslab{u_d1}{11.65, 2.25}{0.20}{0.90}{0.20}{acSteelFill}{acSteelEdge}
+
+  % U-Net internal flow & skips
+  \draw[arr] (zt-e) -- ++(0.32,0) |- (u_e1-w);
+  \draw[arr] (u_e1-s) |- (u_e2-w);
+  \draw[arr] (u_e2-s) |- (u_mid-w);
+  \draw[arr] (u_mid-e) -| (u_d2-s);
+  \draw[arr] (u_d2-e) -| (u_d1-s);
+  \draw[sarr] (u_e1-e) -- (u_d1-w);
+  \draw[sarr] (u_e2-e) -- (u_d2-w);
+
+  % Timestep SinEmb(t) injection into U-Net
+  \node[sub, fill=acSandFill, draw=acSandEdge, minimum width=18mm] (temb) at (9.55, 3.05)
+    {Time Emb.\ $\psi(t)$};
+  \draw[arr, draw=acSandEdge] (temb.south) -- (u_mid-n);
+
+  % U-Net outer subtle box + iterative loop T -> 1
+  \begin{scope}[on background layer]
+    \node[rectangle, rounded corners=2.5pt, draw=acSteelEdge!75, fill=white, line width=0.6pt,
+          fit=(u_e1-w)(u_e1-n)(u_mid-s)(u_d1-e)(temb), inner sep=4.5pt] (unet_box) {};
+  \end{scope}
+  \node[font=\sffamily\scriptsize\bfseries, text=acSteelEdge, below=0.8mm of unet_box]
+    (unet_lbl) {Denoising U-Net $\epsilon_\theta(\mathbf{z}_t, t, \tau_\theta(y))$ ($\times T$ steps)};
+
+  % Denoised Latent z_hat_0
+  \tenslab{zhat}{13.35, 1.97}{0.26}{0.76}{0.22}{acSteelFill}{acSteelEdge}
+  \node[dim, above=0.6mm of zhat-n, text=acInk] {$\hat{\mathbf{z}}_0$};
+  \draw[arr] (u_d1-e) -- ++(0.35,0) |- (zhat-w);
+
+  % Iterative denoising feedback loop over U-Net (clean clearance from z_T label)
+  \draw[sarr, draw=acLavEdge] (12.40, 2.25) -- ++(0.28,0) -- ++(0, 1.48) -| (6.95, 2.25) -- (u_e1-w);
+  \node[font=\sffamily\tiny\bfseries, text=acLavEdge] at (9.75, 3.92) {Iterative Denoising ($t = T \to 1$)};
+
+  % ==========================================================================
+  % 3. PIXEL SPACE RECONSTRUCTION (RIGHT: VAE Decoder D -> Generated x_tilde)
+  % ==========================================================================
+  \filldraw[fill=acSageFill, draw=acSageEdge, line width=0.65pt, rounded corners=1.5pt]
+    (14.55, 1.56) -- (15.55, 1.32) -- (15.55, 2.62) -- (14.55, 2.38) -- cycle;
+  \node[font=\sffamily\scriptsize\bfseries, text=acSageEdge] at (15.05, 1.97) {$\mathcal{D}$};
+  \node[dim, below=0.8mm, align=center] at (15.05, 1.32) {VAE Dec\\($\uparrow f$)};
+  \draw[arr] (zhat-e) -- (14.55, 1.97);
+
+  % Reconstructed / Synthesized Image Thumbnail x_tilde
+  \begin{scope}[shift={(16.10, 1.30)}]
+    \filldraw[fill=acSteelFill!55!white, draw=acInk, line width=0.65pt, rounded corners=1pt]
+      (0,0) rectangle (1.35,1.35);
+    \fill[acCoralFill!85!acSandFill] (0.98,1.02) circle (0.16);
+    \fill[acSageEdge!65] (0.04,0.04) -- (0.50,0.72) -- (0.94,0.04) -- cycle;
+    \fill[acSteelEdge!65] (0.54,0.04) -- (0.96,0.58) -- (1.31,0.04) -- cycle;
+    \coordinate (xhat_w) at (0, 0.675);
+    \node[below=1.0mm, align=center] at (0.675,0) {\textbf{Output} $\tilde{\mathbf{x}}$\\[-1pt]\tiny $\mathcal{D}(\hat{\mathbf{z}}_0)$};
+  \end{scope}
+  \draw[arr] (15.55, 1.97) -- (xhat_w);
+
+  % ==========================================================================
+  % 4. MULTIMODAL CONDITIONING PANEL (FAR RIGHT + BOTTOM CROSS-ATTENTION INSET)
+  % ==========================================================================
+  \node[sub, fill=white, draw=acCoralEdge, minimum width=22mm] (c_txt) at (19.65, 3.00) {Text Prompt $y$};
+  \node[sub, fill=white, draw=acCoralEdge, minimum width=22mm] (c_map) at (19.65, 2.15) {Semantic Map / Box};
+  \node[sub, fill=white, draw=acCoralEdge, minimum width=22mm] (c_img) at (19.65, 1.30) {Ref.\ Image / Mask};
+
+  \node[mod, fill=acCoralFill, draw=acCoralEdge, minimum width=24mm] (tau) at (19.65, 0.05) {
+    \textbf{Conditioning}\\[-1pt]
+    \tiny Domain Enc.\ $\tau_\theta(y)$
+  };
+  % Clean fan-in from all 3 conditioning modalities downward into tau_theta(y)
+  \coordinate (c_bus) at (18.22, 3.00);
+  \draw[line width=0.7pt, draw=acCoralEdge] (c_txt.west) -- (c_bus);
+  \draw[line width=0.7pt, draw=acCoralEdge] (c_map.west) -- (c_map.west -| c_bus);
+  \draw[line width=0.7pt, draw=acCoralEdge] (c_img.west) -- (c_img.west -| c_bus);
+  \draw[carr] (c_bus) |- (tau.west);
+
+  % --- Bottom Inset: Parallel Q & K,V -> Cross-Attention Conditioning Mechanism ---
+  \begin{scope}[shift={(5.45, -1.75)}]
+    \node[sub, fill=acSteelFill, draw=acSteelEdge, minimum width=24mm] (ca_q) at (0.0,  0.34)
+      {$\mathbf{Q} = \mathbf{W}_Q \varphi_i(\mathbf{z}_t)$};
+    \node[sub, fill=acCoralFill, draw=acCoralEdge, minimum width=24mm] (ca_kv) at (0.0,-0.34)
+      {$\mathbf{K},\mathbf{V} = \mathbf{W}_{K,V}\tau_\theta(y)$};
+    \node[sub, fill=acLavFill, draw=acLavEdge, minimum width=42mm, minimum height=9mm] (ca_op) at (4.55, 0.0)
+      {\textbf{Cross-Attention}\\[1pt]$\operatorname{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d}}\right)\mathbf{V}$};
+
+    \draw[arr] (ca_q.east) -- ++(0.35,0) |- ($(ca_op.west)+(0, 0.16)$);
+    \draw[carr] (ca_kv.east) -- ++(0.35,0) |- ($(ca_op.west)+(0,-0.16)$);
+  \end{scope}
+
+  % Route tau_theta(y) cleanly into K,V AND Cross-Attention output upward into U-Net blocks
+  \draw[carr] (tau.south) |- (12.85, -2.52) -| (ca_kv.south);
+  \draw[carr] (ca_op.north) -- (ca_op.north |- unet_lbl.south);
+
+  % ==========================================================================
+  % 5. TRAINING OBJECTIVE BAR (BOTTOM-LEFT)
+  % ==========================================================================
+  \node[sub, fill=acSandFill, draw=acSandEdge, densely dashed, minimum width=38mm, align=center] (loss)
+    at (1.85, -1.75) {
+      \textbf{LDM Objective}\\[1pt]
+      $\mathcal{L}_{\text{LDM}} = \mathbb{E}\!\left[\|\epsilon - \epsilon_\theta(\mathbf{z}_t, t, \tau_\theta(y))\|_2^2\right]$
+    };
+
+  % ==========================================================================
+  % SPACE & MODULE CONTAINERS (BACKGROUND LAYER)
+  % ==========================================================================
+  \begin{scope}[on background layer]
+    \node[space, fit={(0.0,0.48)(2.95,3.25)},
+          label={[font=\sffamily\scriptsize\bfseries, text=acSageEdge]above:Pixel Space (Enc)}] (sp_l) {};
+
+    \node[space, fit={(3.55,0.22)(13.95,4.10)},
+          label={[font=\sffamily\scriptsize\bfseries, text=acSteelEdge]above:Latent Space (Perceptual Compression $f{=}8$)}] (sp_m) {};
+
+    \node[space, fit={(14.50,0.48)(17.50,3.25)},
+          label={[font=\sffamily\scriptsize\bfseries, text=acSageEdge]above:Pixel Space (Dec)}] (sp_r) {};
+
+    \node[space, fill=acCoralFill!25!white, draw=acCoralEdge!70,
+          fit={(c_txt)(c_img)(tau)(18.10,0.05)},
+          label={[font=\sffamily\scriptsize\bfseries, text=acCoralEdge]above:Conditioning}] (sp_c) {};
+
+    \node[rectangle, rounded corners=3pt, draw=acCoralEdge!75, fill=white, line width=0.55pt,
+          fit=(ca_q)(ca_kv)(ca_op), inner xsep=6pt, inner ysep=5pt,
+          label={[font=\sffamily\tiny\bfseries, text=acCoralEdge]above:Cross-Attention Conditioning Mechanism}] (ca_box) {};
+  \end{scope}
+
+\end{tikzpicture}
+\end{document}

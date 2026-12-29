@@ -1,0 +1,8 @@
+{
+  "name": "latex-figures-skill",
+  "description": "Publication-ready LaTeX/TikZ architecture diagrams, flowcharts, and PGFPlots/Matplotlib paper figures for AI coding agents with automated syntax QA and visual inspection.",
+  "version": "1.0.0",
+  "author": "kk98033",
+  "homepage": "https://github.com/kk98033/latex-figures-skill",
+  "repository": "https://github.com/kk98033/latex-figures-skill"
+}

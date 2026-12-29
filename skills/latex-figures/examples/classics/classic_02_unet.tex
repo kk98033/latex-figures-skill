@@ -1,0 +1,192 @@
+% ============================================================================
+% Classic Example 02 (Medium): U-Net 3D Multi-Scale Encoder-Decoder
+% Reference: Ronneberger et al., "U-Net: Convolutional Networks for Biomedical
+%            Image Segmentation", MICCAI 2015
+% Native width: ~19.8 cm (double-column publication ready)
+% ============================================================================
+\documentclass[tikz,border=4pt]{standalone}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+% --- Restrained Publication Palette ---
+\definecolor{acInk}{HTML}{232B35}
+\definecolor{acMuted}{HTML}{5A6577}
+\definecolor{acPaper}{HTML}{F7F8FA}
+\definecolor{acBorder}{HTML}{B5BECB}
+\definecolor{acSteelFill}{HTML}{E6EFF8}  \definecolor{acSteelEdge}{HTML}{2E5E94}
+\definecolor{acSageFill}{HTML}{E6F2ED}   \definecolor{acSageEdge}{HTML}{2C6E58}
+\definecolor{acCoralFill}{HTML}{FBECE6}  \definecolor{acCoralEdge}{HTML}{B55231}
+\definecolor{acLavFill}{HTML}{EFEBF7}    \definecolor{acLavEdge}{HTML}{614E91}
+
+% Isometric 3D Tensor Slab centered at (#2)
+\providecommand{\tenslab}[7]{%
+  \begin{scope}[shift={(#2)}]
+    \pgfmathsetmacro{\hh}{#4/2}%
+    \pgfmathsetmacro{\dx}{#5*0.72}%
+    \pgfmathsetmacro{\dy}{#5*0.52}%
+    \filldraw[fill=#6, draw=#7, line width=0.55pt]
+      (0,-\hh) rectangle (#3,\hh);
+    \filldraw[fill=#6!75!white, draw=#7, line width=0.55pt]
+      (0,\hh) -- (\dx,\hh+\dy) -- (#3+\dx,\hh+\dy) -- (#3,\hh) -- cycle;
+    \filldraw[fill=#6!78!#7, draw=#7, line width=0.55pt]
+      (#3,-\hh) -- (#3+\dx,-\hh+\dy) -- (#3+\dx,\hh+\dy) -- (#3,\hh) -- cycle;
+    \coordinate (#1-w) at (0,0);
+    \coordinate (#1-e) at (#3+\dx,0);
+    \coordinate (#1-n) at (#3/2+\dx/2,\hh+\dy);
+    \coordinate (#1-s) at (#3/2,-\hh);
+  \end{scope}%
+}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  arr/.style={-{Stealth[length=1.8mm,width=1.2mm]}, line width=0.7pt, draw=acInk},
+  down/.style={-{Stealth[length=1.8mm,width=1.2mm]}, line width=0.75pt, draw=acCoralEdge},
+  up/.style={-{Stealth[length=1.8mm,width=1.2mm]}, line width=0.75pt, draw=acSageEdge},
+  skip/.style={-{Stealth[length=1.7mm,width=1.15mm]}, line width=0.65pt, densely dashed, draw=acMuted},
+  dim/.style={font=\sffamily\tiny, text=acMuted}
+]
+
+  % ==========================================================================
+  % INPUT IMAGE THUMBNAIL (Top-Left)
+  % ==========================================================================
+  \begin{scope}[shift={(0, 3.05)}]
+    \filldraw[fill=acPaper, draw=acInk, line width=0.65pt, rounded corners=1pt]
+      (0,0) rectangle (1.45,1.45);
+    % Schematic cell / organ contours
+    \filldraw[fill=acMuted!22, draw=acInk!70, line width=0.5pt] (0.50,0.92) ellipse (0.30 and 0.22);
+    \filldraw[fill=acMuted!18, draw=acInk!70, line width=0.5pt] (1.02,0.52) ellipse (0.28 and 0.34);
+    \filldraw[fill=acMuted!25, draw=acInk!70, line width=0.5pt] (0.45,0.36) ellipse (0.22 and 0.18);
+    \coordinate (in_e) at (1.45, 0.725);
+    \node[above=1.0mm, align=center] at (0.725,1.45) {\textbf{Input Image}\\ \tiny $1{\times}H{\times}W$};
+  \end{scope}
+
+  % ==========================================================================
+  % CONTRACTING PATH (ENCODER — LEFT STAIRCASE: 64 -> 128 -> 256 -> 512)
+  % ==========================================================================
+  % Level 1 (H x W, C=64)
+  \tenslab{e1a}{2.15, 3.77}{0.18}{1.50}{0.26}{acSteelFill}{acSteelEdge}
+  \tenslab{e1b}{2.68, 3.77}{0.18}{1.50}{0.26}{acSteelFill}{acSteelEdge}
+  \node[dim, above=0.6mm] at (2.60, 4.65) {$64\;\; (H{\times}W)$};
+
+  % Level 2 (H/2, C=128)
+  \tenslab{e2a}{3.75, 2.22}{0.24}{1.18}{0.28}{acSteelFill}{acSteelEdge}
+  \tenslab{e2b}{4.35, 2.22}{0.24}{1.18}{0.28}{acSteelFill}{acSteelEdge}
+  \node[dim, above=0.6mm] at (4.25, 2.95) {$128\;\; (H/2)$};
+
+  % Level 3 (H/4, C=256)
+  \tenslab{e3a}{5.40, 0.90}{0.32}{0.88}{0.30}{acSteelFill}{acSteelEdge}
+  \tenslab{e3b}{6.10, 0.90}{0.32}{0.88}{0.30}{acSteelFill}{acSteelEdge}
+  \node[dim, above=0.6mm] at (5.98, 1.50) {$256\;\; (H/4)$};
+
+  % Level 4 (H/8, C=512)
+  \tenslab{e4a}{7.05,-0.25}{0.40}{0.64}{0.32}{acSteelFill}{acSteelEdge}
+  \tenslab{e4b}{7.85,-0.25}{0.40}{0.64}{0.32}{acSteelFill}{acSteelEdge}
+  \node[dim, above=0.6mm] at (7.75, 0.25) {$512\;\; (H/8)$};
+
+  % ==========================================================================
+  % BOTTLENECK (H/16, C=1024 — CENTER BOTTOM)
+  % ==========================================================================
+  \tenslab{bn1}{8.90,-1.35}{0.52}{0.48}{0.34}{acLavFill}{acLavEdge}
+  \tenslab{bn2}{9.85,-1.35}{0.52}{0.48}{0.34}{acLavFill}{acLavEdge}
+  \node[font=\sffamily\scriptsize\bfseries, text=acLavEdge, below=1.4mm] at (9.70,-1.60)
+    {Bottleneck: $1024\;(H/16{\times}W/16)$};
+
+  % ==========================================================================
+  % EXPANDING PATH (DECODER — RIGHT STAIRCASE: 512 -> 256 -> 128 -> 64)
+  % ==========================================================================
+  % Level 4 (H/8, C=512: cat(512,512) -> 512)
+  \tenslab{d4c}{11.35,-0.25}{0.26}{0.64}{0.32}{acSteelFill!55!white}{acMuted}
+  \tenslab{d4a}{11.65,-0.25}{0.34}{0.64}{0.32}{acSageFill}{acSageEdge}
+  \tenslab{d4b}{12.40,-0.25}{0.38}{0.64}{0.32}{acSageFill}{acSageEdge}
+  \node[dim, above=0.6mm] at (12.18, 0.25) {$512\;\; (H/8)$};
+
+  % Level 3 (H/4, C=256)
+  \tenslab{d3c}{13.15, 0.90}{0.22}{0.88}{0.30}{acSteelFill!55!white}{acMuted}
+  \tenslab{d3a}{13.41, 0.90}{0.28}{0.88}{0.30}{acSageFill}{acSageEdge}
+  \tenslab{d3b}{14.08, 0.90}{0.30}{0.88}{0.30}{acSageFill}{acSageEdge}
+  \node[dim, above=0.6mm] at (13.85, 1.50) {$256\;\; (H/4)$};
+
+  % Level 2 (H/2, C=128)
+  \tenslab{d2c}{14.78, 2.22}{0.18}{1.18}{0.28}{acSteelFill!55!white}{acMuted}
+  \tenslab{d2a}{15.00, 2.22}{0.22}{1.18}{0.28}{acSageFill}{acSageEdge}
+  \tenslab{d2b}{15.58, 2.22}{0.24}{1.18}{0.28}{acSageFill}{acSageEdge}
+  \node[dim, above=0.6mm] at (15.42, 2.95) {$128\;\; (H/2)$};
+
+  % Level 1 (H x W, C=64)
+  \tenslab{d1c}{16.35, 3.77}{0.14}{1.50}{0.26}{acSteelFill!55!white}{acMuted}
+  \tenslab{d1a}{16.53, 3.77}{0.18}{1.50}{0.26}{acSageFill}{acSageEdge}
+  \tenslab{d1b}{17.05, 3.77}{0.18}{1.50}{0.26}{acSageFill}{acSageEdge}
+  \node[dim, above=0.6mm] at (16.92, 4.65) {$64\;\; (H{\times}W)$};
+
+  % ==========================================================================
+  % OUTPUT SEGMENTATION MASK THUMBNAIL (Top-Right)
+  % ==========================================================================
+  \begin{scope}[shift={(18.10, 3.05)}]
+    \filldraw[fill=acInk!90, draw=acInk, line width=0.65pt, rounded corners=1pt]
+      (0,0) rectangle (1.45,1.45);
+    \fill[acSageFill] (0.50,0.92) ellipse (0.30 and 0.22);
+    \fill[acCoralFill] (1.02,0.52) ellipse (0.28 and 0.34);
+    \fill[acSteelFill] (0.45,0.36) ellipse (0.22 and 0.18);
+    \coordinate (out_w) at (0, 0.725);
+    \node[above=1.0mm, align=center] at (0.725,1.45) {\textbf{Seg. Mask}\\ \tiny $K{\times}H{\times}W$};
+  \end{scope}
+
+  % ==========================================================================
+  % ARROWS: CONV, MAX-POOL DOWN, UP-CONV, COPY & CONCAT SKIP CONNECTIONS
+  % ==========================================================================
+  % Encoder intra-level convs
+  \draw[arr] (in_e) -- (e1a-w);
+  \draw[arr] (e1a-e) -- (e1b-w);
+  \draw[arr] (e2a-e) -- (e2b-w);
+  \draw[arr] (e3a-e) -- (e3b-w);
+  \draw[arr] (e4a-e) -- (e4b-w);
+  \draw[arr] (bn1-e) -- (bn2-w);
+
+  % Downsampling (MaxPool 2x2)
+  \draw[down] (e1b-s) |- (e2a-w);
+  \draw[down] (e2b-s) |- (e3a-w);
+  \draw[down] (e3b-s) |- (e4a-w);
+  \draw[down] (e4b-s) |- (bn1-w);
+
+  % Upsampling (Up-Conv 2x2)
+  \draw[up] (bn2-e) -| (d4a-s);
+  \draw[up] (d4b-e) -| (d3a-s);
+  \draw[up] (d3b-e) -| (d2a-s);
+  \draw[up] (d2b-e) -| (d1a-s);
+
+  % Decoder intra-level convs + final 1x1 conv
+  \draw[arr] (d4a-e) -- (d4b-w);
+  \draw[arr] (d3a-e) -- (d3b-w);
+  \draw[arr] (d2a-e) -- (d2b-w);
+  \draw[arr] (d1a-e) -- (d1b-w);
+  \draw[arr, draw=acCoralEdge] (d1b-e) -- (out_w) node[midway, above, font=\sffamily\tiny, text=acCoralEdge] {$1{\times}1$};
+
+  % Horizontal Copy & Concatenate Skip Connections across the U-valley
+  \draw[skip] (e1b-e) -- (d1c-w) node[midway, above=1pt, dim] {Copy \& Concat (Skip Connection)};
+  \draw[skip] (e2b-e) -- (d2c-w);
+  \draw[skip] (e3b-e) -- (d3c-w);
+  \draw[skip] (e4b-e) -- (d4c-w);
+
+  % Section headers inside top valley
+  \node[font=\sffamily\scriptsize\bfseries, text=acSteelEdge] at (4.20, 5.18) {Contracting Path (Encoder)};
+  \node[font=\sffamily\scriptsize\bfseries, text=acSageEdge]  at (15.45, 5.18) {Expanding Path (Decoder)};
+
+  % ==========================================================================
+  % CLEAN HORIZONTAL LEGEND BAR AT BOTTOM
+  % ==========================================================================
+  \begin{scope}[shift={(1.45,-2.35)}]
+    \filldraw[fill=acPaper, draw=acBorder, line width=0.5pt, rounded corners=2pt]
+      (-0.30,-0.26) rectangle (16.85,0.28);
+    \draw[arr]  (0.0,0) -- (0.75,0) node[right=2pt, dim, text=acInk] {Conv $3{\times}3$ + ReLU};
+    \draw[down] (3.55,0) -- (4.30,0) node[right=2pt, dim, text=acInk] {MaxPool $2{\times}2$ ($\downarrow 2$)};
+    \draw[up]   (7.45,0) -- (8.20,0) node[right=2pt, dim, text=acInk] {Up-Conv $2{\times}2$ ($\uparrow 2$)};
+    \draw[skip] (11.20,0) -- (11.95,0) node[right=2pt, dim, text=acInk] {Copy \& Concat};
+    \draw[arr, draw=acCoralEdge] (14.40,0) -- (15.15,0) node[right=2pt, dim, text=acInk] {Conv $1{\times}1$};
+  \end{scope}
+
+\end{tikzpicture}
+\end{document}

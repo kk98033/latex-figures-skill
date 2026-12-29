@@ -1,0 +1,113 @@
+% ============================================================================
+% Classic Example 01 (Simple): ResNet Residual & Bottleneck Blocks
+% Reference: He et al., "Deep Residual Learning for Image Recognition", CVPR 2016
+% Native width: ~13.8 cm (single/1.5-column publication ready)
+% ============================================================================
+\documentclass[tikz,border=4pt]{standalone}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+% --- Restrained Publication Palette ---
+\definecolor{acInk}{HTML}{232B35}
+\definecolor{acMuted}{HTML}{5A6577}
+\definecolor{acPaper}{HTML}{F7F8FA}
+\definecolor{acBorder}{HTML}{B5BECB}
+\definecolor{acSteelFill}{HTML}{E6EFF8}  \definecolor{acSteelEdge}{HTML}{2E5E94}
+\definecolor{acSageFill}{HTML}{E6F2ED}   \definecolor{acSageEdge}{HTML}{2C6E58}
+\definecolor{acCoralFill}{HTML}{FBECE6}  \definecolor{acCoralEdge}{HTML}{B55231}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  layer/.style={
+    rectangle, rounded corners=2pt, line width=0.6pt,
+    align=center, inner xsep=5pt, inner ysep=3.2pt,
+    minimum width=31mm, minimum height=6.5mm, text=acInk
+  },
+  conv/.style={layer, fill=acSteelFill, draw=acSteelEdge},
+  conv1/.style={layer, fill=acSageFill, draw=acSageEdge},
+  act/.style={layer, fill=white, draw=acInk!65, minimum height=5.2mm, inner ysep=2pt},
+  panel/.style={
+    rectangle, rounded corners=3pt, draw=acBorder,
+    fill=acPaper, densely dashed, line width=0.55pt, inner xsep=8pt, inner ysep=6pt
+  },
+  op/.style={
+    circle, draw=acCoralEdge, fill=acCoralFill, line width=0.65pt,
+    inner sep=0.8pt, minimum size=4.6mm, font=\scriptsize\bfseries, text=acCoralEdge
+  },
+  arr/.style={-{Stealth[length=1.8mm,width=1.2mm]}, line width=0.7pt, draw=acInk},
+  skip/.style={-{Stealth[length=1.8mm,width=1.2mm]}, line width=0.75pt, draw=acCoralEdge},
+  dim/.style={font=\sffamily\tiny, text=acMuted}
+]
+
+  % ==========================================================================
+  % (a) BASIC RESIDUAL BLOCK (Left)
+  % ==========================================================================
+  \coordinate (a_in) at (0, 3.85);
+  \node[dim, above=0.8mm of a_in, text=acInk] (a_xlbl) {$\mathbf{x} \in \mathbb{R}^{C\times H\times W}$};
+
+  \node[conv] (a_c1) at (0, 2.75) {Conv $3{\times}3$, BN, ReLU\\[-1pt]\tiny $C \to C$};
+  \node[conv] (a_c2) at (0, 1.50) {Conv $3{\times}3$, BN\\[-1pt]\tiny $C \to C$};
+  \node[op]   (a_add) at (0, 0.45) {$+$};
+  \node[act]  (a_relu) at (0,-0.45) {ReLU};
+  \coordinate (a_out) at (0,-1.25);
+  \node[dim, below=0.6mm of a_out, text=acInk] (a_outlbl) {$\mathcal{F}(\mathbf{x}) + \mathbf{x}$};
+
+  \coordinate (a_tap) at (0, 3.48);
+  \coordinate (a_skx) at (2.45, 0);
+
+  \draw[arr] (a_in) -- (a_c1.north);
+  \draw[arr] (a_c1.south) -- (a_c2.north);
+  \draw[arr] (a_c2.south) -- (a_add.north) node[midway, left=1pt, dim] {$\mathcal{F}(\mathbf{x})$};
+  \draw[arr] (a_add.south) -- (a_relu.north);
+  \draw[arr] (a_relu.south) -- (a_out);
+  \draw[skip] (a_tap) -| (a_skx |- a_add) -- (a_add.east);
+  \node[font=\sffamily\tiny\bfseries, text=acCoralEdge, align=center, anchor=west]
+    at (2.56, 2.12) {Identity\\Shortcut\\($\mathbf{x}$)};
+  \coordinate (a_rightpad) at (3.55, 2.12);
+
+  % ==========================================================================
+  % (b) BOTTLENECK RESIDUAL BLOCK (Right, ResNet-50/101/152)
+  % ==========================================================================
+  \begin{scope}[shift={(6.40,0)}]
+    \coordinate (b_in) at (0, 3.85);
+    \node[dim, above=0.8mm of b_in, text=acInk] (b_xlbl) {$\mathbf{x} \in \mathbb{R}^{256\times H\times W}$};
+
+    \node[conv1] (b_c1) at (0, 2.95) {Conv $1{\times}1$, BN, ReLU\\[-1pt]\tiny $256 \to 64$ (reduce)};
+    \node[conv]  (b_c2) at (0, 1.92) {Conv $3{\times}3$, BN, ReLU\\[-1pt]\tiny $64 \to 64$ (spatial)};
+    \node[conv1] (b_c3) at (0, 0.89) {Conv $1{\times}1$, BN\\[-1pt]\tiny $64 \to 256$ (expand)};
+    \node[op]    (b_add) at (0,-0.02) {$+$};
+    \node[act]   (b_relu) at (0,-0.78) {ReLU};
+    \coordinate  (b_out) at (0,-1.40);
+    \node[dim, below=0.6mm of b_out, text=acInk] (b_outlbl) {$\mathcal{F}(\mathbf{x}) + \mathbf{W}_s \mathbf{x}$};
+
+    \coordinate (b_tap) at (0, 3.56);
+    \node[layer, fill=acCoralFill!60!white, draw=acCoralEdge, densely dashed,
+          minimum width=18mm, minimum height=7mm, font=\sffamily\tiny]
+      (b_proj) at (2.85, 1.92) {Optional\\$1{\times}1$ Proj $\mathbf{W}_s$\\[-1pt](stride / ch)};
+
+    \draw[arr] (b_in) -- (b_c1.north);
+    \draw[arr] (b_c1.south) -- (b_c2.north);
+    \draw[arr] (b_c2.south) -- (b_c3.north);
+    \draw[arr] (b_c3.south) -- (b_add.north);
+    \draw[arr] (b_add.south) -- (b_relu.north);
+    \draw[arr] (b_relu.south) -- (b_out);
+    \draw[skip] (b_tap) -| (b_proj.north);
+    \draw[skip] (b_proj.south) |- (b_add.east);
+  \end{scope}
+
+  % ==========================================================================
+  % SUB-PANEL CONTAINERS (clean academic bottom sub-captions)
+  % ==========================================================================
+  \begin{scope}[on background layer]
+    \node[panel, fit=(a_c1)(a_relu)(a_rightpad)(a_tap), inner ysep=6pt] (pa) {};
+    \node[panel, fit=(b_c1)(b_relu)(b_proj)(b_tap), inner ysep=6pt] (pb) {};
+  \end{scope}
+  \node[font=\sffamily\scriptsize\bfseries, text=acInk] at (pa.south |- 0,-2.05) {(a) Basic Residual Block (ResNet-18/34)};
+  \node[font=\sffamily\scriptsize\bfseries, text=acInk] at (pb.south |- 0,-2.05) {(b) Bottleneck Block (ResNet-50/101/152)};
+
+\end{tikzpicture}
+\end{document}

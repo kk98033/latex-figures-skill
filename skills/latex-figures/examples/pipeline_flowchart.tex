@@ -1,0 +1,71 @@
+% Standalone Multi-Stage Pipeline Flowchart Template
+% Compile with: pdflatex / xelatex / tectonic pipeline_flowchart.tex
+\documentclass[tikz,border=4pt]{standalone}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds,shapes.geometric}
+
+\definecolor{cSlateFill}{HTML}{F1F5F9}   \definecolor{cSlateEdge}{HTML}{475569}
+\definecolor{cBlueFill}{HTML}{DBEAFE}    \definecolor{cBlueEdge}{HTML}{1D4ED8}
+\definecolor{cTealFill}{HTML}{CCFBF1}    \definecolor{cTealEdge}{HTML}{0F766E}
+\definecolor{cAmberFill}{HTML}{FEF3C7}   \definecolor{cAmberEdge}{HTML}{B45309}
+\definecolor{cRoseFill}{HTML}{FFE4E6}    \definecolor{cRoseEdge}{HTML}{BE123C}
+\definecolor{cGroupBg}{HTML}{F8FAFC}     \definecolor{cGroupBorder}{HTML}{94A3B8}
+\definecolor{cInk}{HTML}{1E293B}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  node distance=7mm and 10mm,
+  proc/.style={
+    rectangle, rounded corners=2.5pt, line width=0.75pt,
+    align=center, inner xsep=6pt, inner ysep=5pt,
+    minimum width=25mm, minimum height=9.5mm, text=cInk
+  },
+  stage1/.style={proc, fill=cSlateFill, draw=cSlateEdge},
+  stage2/.style={proc, fill=cBlueFill, draw=cBlueEdge},
+  stage3/.style={proc, fill=cTealFill, draw=cTealEdge},
+  fallback/.style={proc, fill=cRoseFill, draw=cRoseEdge},
+  decision/.style={
+    diamond, aspect=2.1, draw=cAmberEdge, fill=cAmberFill,
+    line width=0.75pt, align=center, inner sep=1.5pt,
+    minimum width=23mm, text=cInk
+  },
+  swimlane/.style={
+    rectangle, rounded corners=4pt, draw=cGroupBorder,
+    fill=cGroupBg, dashed, line width=0.65pt, inner sep=7pt
+  },
+  slbl/.style={font=\sffamily\scriptsize\bfseries, text=cSlateEdge},
+  flow/.style={-{Stealth[length=2.1mm,width=1.4mm]}, line width=0.85pt, draw=cInk},
+  altflow/.style={-{Stealth[length=2.0mm,width=1.3mm]}, line width=0.75pt, densely dashed, draw=cRoseEdge},
+  elbl/.style={font=\sffamily\scriptsize, text=cInk}
+]
+
+  % --- Main Top Row ---
+  \node[stage1]   (ingest)  {\textbf{1. Data Ingestion}\\[-1pt]\scriptsize Parse \& Normalize};
+  \node[stage2, right=of ingest] (infer) {\textbf{2. Primary Model}\\[-1pt]\scriptsize Predict Mask $\hat{M}$};
+  \node[decision, right=of infer] (check) {Score $\ge \tau$?};
+  \node[stage3, right=12mm of check] (post) {\textbf{3. Post-Process}\\[-1pt]\scriptsize Export Output};
+
+  % --- Fallback Branch Below Decision ---
+  \node[fallback, below=10mm of check] (retry) {\textbf{Fallback / Refine}\\[-1pt]\scriptsize High-Res Crop};
+
+  % --- Phase Containers ---
+  \begin{scope}[on background layer]
+    \node[swimlane, fit=(ingest), label={[slbl]above:Stage A: Prep}] (lane_a) {};
+    \node[swimlane, fit=(infer)(check)(retry), label={[slbl]above:Stage B: Adaptive Inference}] (lane_b) {};
+    \node[swimlane, fit=(post), label={[slbl]above:Stage C: Delivery}] (lane_c) {};
+  \end{scope}
+
+  % --- Arrows ---
+  \draw[flow] (ingest) -- (infer);
+  \draw[flow] (infer) -- (check);
+  \draw[flow] (check) -- node[above, elbl] {Yes} (post);
+  \draw[altflow] (check) -- node[right, elbl] {No} (retry);
+  \draw[altflow] (retry.west) -| (infer.south)
+    node[pos=0.25, below, elbl] {Re-run ($t \le T_{\max}$)};
+
+\end{tikzpicture}
+\end{document}

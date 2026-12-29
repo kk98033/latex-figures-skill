@@ -1,0 +1,235 @@
+% ============================================================================
+% Classic Example 03 (Medium-Complex): Transformer Architecture
+% Reference: Vaswani et al., "Attention Is All You Need", NeurIPS 2017
+% Structure: (a) Full Encoder-Decoder Stack (xN)
+%            (b) Scaled Dot-Product Attention
+%            (c) Multi-Head Attention (h parallel heads)
+% Native width: ~20.4 cm (double-column publication ready)
+% ============================================================================
+\documentclass[tikz,border=4pt]{standalone}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+% --- Restrained Publication Palette ---
+\definecolor{acInk}{HTML}{232B35}
+\definecolor{acMuted}{HTML}{5A6577}
+\definecolor{acPaper}{HTML}{F7F8FA}
+\definecolor{acBorder}{HTML}{B5BECB}
+\definecolor{acSteelFill}{HTML}{E6EFF8}  \definecolor{acSteelEdge}{HTML}{2E5E94}
+\definecolor{acSageFill}{HTML}{E6F2ED}   \definecolor{acSageEdge}{HTML}{2C6E58}
+\definecolor{acCoralFill}{HTML}{FBECE6}  \definecolor{acCoralEdge}{HTML}{B55231}
+\definecolor{acLavFill}{HTML}{EFEBF7}    \definecolor{acLavEdge}{HTML}{614E91}
+\definecolor{acSandFill}{HTML}{FAF4E3}   \definecolor{acSandEdge}{HTML}{9C7426}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\scriptsize,
+  blk/.style={
+    rectangle, rounded corners=2pt, line width=0.6pt,
+    align=center, inner xsep=4pt, inner ysep=2.8pt,
+    minimum width=30mm, minimum height=6.4mm, text=acInk
+  },
+  sub/.style={
+    rectangle, rounded corners=1.8pt, line width=0.55pt,
+    align=center, inner xsep=3.5pt, inner ysep=2.2pt,
+    minimum width=23mm, minimum height=5.2mm, text=acInk, font=\sffamily\tiny
+  },
+  attn/.style={blk, fill=acCoralFill, draw=acCoralEdge},
+  ffn/.style={blk, fill=acSteelFill, draw=acSteelEdge},
+  norm/.style={blk, fill=acSandFill, draw=acSandEdge, minimum height=5.0mm, font=\sffamily\tiny\bfseries},
+  emb/.style={blk, fill=acSageFill, draw=acSageEdge, minimum height=5.6mm},
+  head/.style={blk, fill=acLavFill, draw=acLavEdge, minimum height=5.4mm},
+  panel/.style={
+    rectangle, rounded corners=3pt, draw=acBorder,
+    fill=acPaper, densely dashed, line width=0.55pt, inner xsep=7pt, inner ysep=6pt
+  },
+  inset/.style={
+    rectangle, rounded corners=3pt, draw=acBorder,
+    fill=white, line width=0.6pt, inner sep=6pt
+  },
+  op/.style={circle, draw=acInk, fill=white, line width=0.6pt, inner sep=0.6pt, minimum size=3.8mm, font=\tiny\bfseries},
+  arr/.style={-{Stealth[length=1.7mm,width=1.15mm]}, line width=0.65pt, draw=acInk},
+  res/.style={-{Stealth[length=1.5mm,width=1.05mm]}, line width=0.6pt, draw=acMuted},
+  dim/.style={font=\sffamily\tiny, text=acMuted}
+]
+
+  % ==========================================================================
+  % (a) ENCODER STACK (Left column, x = 0)
+  % ==========================================================================
+  \node[emb]  (enc_emb) at (0, -2.55) {Input Embedding};
+  \node[op]   (enc_pe)  at (0, -1.65) {$+$};
+  % Mini sine-wave PE icon left of enc_pe
+  \begin{scope}[shift={(-1.45,-1.65)}]
+    \filldraw[fill=white, draw=acSageEdge, line width=0.5pt] (0,0) circle (0.24);
+    \draw[acSageEdge, line width=0.55pt, domain=-0.16:0.16, samples=25]
+      plot (\x, {0.11*sin(deg(19*\x))});
+    \node[dim, below=2.4mm] at (0,0) {Pos.\ Enc.};
+  \end{scope}
+  \draw[arr] (-1.21,-1.65) -- (enc_pe.west);
+
+  \node[attn] (enc_mha) at (0, -0.35) {Multi-Head\\Self-Attention};
+  \node[norm] (enc_n1)  at (0,  0.55) {Add \& Norm};
+  \node[ffn]  (enc_ffn) at (0,  1.65) {Position-Wise\\Feed-Forward};
+  \node[norm] (enc_n2)  at (0,  2.55) {Add \& Norm};
+
+  \coordinate (enc_in) at (0,-3.25);
+  \node[dim, below=0.5mm of enc_in, text=acInk] {Source Tokens $\mathbf{x}$};
+  \draw[arr] (enc_in) -- (enc_emb.south);
+  \draw[arr] (enc_emb.north) -- (enc_pe.south);
+  \draw[arr] (enc_pe.north) -- (enc_mha.south);
+  \draw[arr] (enc_mha.north) -- (enc_n1.south);
+  \draw[arr] (enc_n1.north) -- (enc_ffn.south);
+  \draw[arr] (enc_ffn.north) -- (enc_n2.south);
+
+  % Encoder Residual Skip Arcs (left side)
+  \draw[res] (0,-1.05) -- (-1.85,-1.05) |- (enc_n1.west);
+  \draw[res] (0, 1.02) -- (-1.85, 1.02) |- (enc_n2.west);
+
+  % ==========================================================================
+  % (a) DECODER STACK (Middle column, x = 4.65)
+  % ==========================================================================
+  \begin{scope}[shift={(4.65,0)}]
+    \node[emb]  (dec_emb) at (0, -2.55) {Output Embedding};
+    \node[op]   (dec_pe)  at (0, -1.65) {$+$};
+    \begin{scope}[shift={(1.45,-1.65)}]
+      \filldraw[fill=white, draw=acSageEdge, line width=0.5pt] (0,0) circle (0.24);
+      \draw[acSageEdge, line width=0.55pt, domain=-0.16:0.16, samples=25]
+        plot (\x, {0.11*sin(deg(19*\x))});
+      \node[dim, below=2.4mm] at (0,0) {Pos.\ Enc.};
+    \end{scope}
+    \draw[arr] (1.21,-1.65) -- (dec_pe.east);
+
+    \node[attn] (dec_mmha) at (0, -0.35) {Masked Multi-Head\\Self-Attention};
+    \node[norm] (dec_n1)   at (0,  0.55) {Add \& Norm};
+    \node[attn] (dec_cmha) at (0,  1.65) {Multi-Head\\Cross-Attention};
+    \node[norm] (dec_n2)   at (0,  2.55) {Add \& Norm};
+    \node[ffn]  (dec_ffn)  at (0,  3.55) {Position-Wise\\Feed-Forward};
+    \node[norm] (dec_n3)   at (0,  4.42) {Add \& Norm};
+
+    \node[head] (dec_lin)  at (0,  5.78) {Linear + Softmax};
+    \coordinate (dec_out)  at (0,  6.52);
+    \node[dim, above=0.4mm of dec_out, text=acInk] {Output Probabilities $P(\mathbf{y})$};
+
+    \coordinate (dec_in) at (0,-3.25);
+    \node[dim, below=0.5mm of dec_in, text=acInk] {Target Tokens (shifted right)};
+    \draw[arr] (dec_in) -- (dec_emb.south);
+    \draw[arr] (dec_emb.north) -- (dec_pe.south);
+    \draw[arr] (dec_pe.north) -- (dec_mmha.south);
+    \draw[arr] (dec_mmha.north) -- (dec_n1.south);
+    \draw[arr] (dec_n1.north) -- (dec_cmha.south);
+    \draw[arr] (dec_cmha.north) -- (dec_n2.south);
+    \draw[arr] (dec_n2.north) -- (dec_ffn.south);
+    \draw[arr] (dec_ffn.north) -- (dec_n3.south);
+    \draw[arr] (dec_n3.north) -- (dec_lin.south);
+    \draw[arr] (dec_lin.north) -- (dec_out);
+
+    % Decoder Residual Skip Arcs (right side)
+    \draw[res] (0,-1.05) -- (1.85,-1.05) |- (dec_n1.east);
+    \draw[res] (0, 1.02) -- (1.85, 1.02) |- (dec_n2.east);
+    \draw[res] (0, 3.00) -- (1.85, 3.00) |- (dec_n3.east);
+  \end{scope}
+
+  % Encoder -> Decoder Cross-Attention K, V Memory Bridge
+  \draw[arr, draw=acSteelEdge, line width=0.75pt]
+    (enc_n2.north) -- ++(0,0.44) -| (2.42, 1.48) -- (dec_cmha.west |- 0,1.48)
+    node[pos=0.45, above=1pt, font=\sffamily\tiny\bfseries, text=acSteelEdge] {$\mathbf{K},\mathbf{V}$};
+  \node[dim, anchor=east] at (4.58, 1.16) {$\mathbf{Q}$};
+
+  % ==========================================================================
+  % (b) SCALED DOT-PRODUCT ATTENTION (Right-Left Inset, aligned nicely)
+  % ==========================================================================
+  \begin{scope}[shift={(10.35, 0.70)}]
+    \node[sub, fill=acLavFill, draw=acLavEdge]   (s_mm1)  at (0, 0.00) {MatMul ($\mathbf{Q}\mathbf{K}^\top$)};
+    \node[sub, fill=acSandFill, draw=acSandEdge] (s_scl)  at (0, 0.85) {Scale ($1/\sqrt{d_k}$)};
+    \node[sub, fill=acPaper, draw=acMuted, densely dashed] (s_msk) at (0, 1.65) {Mask (opt.)};
+    \node[sub, fill=acSageFill, draw=acSageEdge] (s_sm)   at (0, 2.45) {SoftMax};
+    \node[sub, fill=acLavFill, draw=acLavEdge]   (s_mm2)  at (0.55, 3.30) {MatMul};
+
+    \coordinate (sq) at (-0.65,-0.78);
+    \coordinate (sk) at ( 0.45,-0.78);
+    \coordinate (sv) at ( 1.65,-0.78);
+    \node[dim, below=0.4mm of sq, text=acInk] (sq_l) {$\mathbf{Q}$};
+    \node[dim, below=0.4mm of sk, text=acInk] (sk_l) {$\mathbf{K}$};
+    \node[dim, below=0.4mm of sv, text=acInk] (sv_l) {$\mathbf{V}$};
+
+    \draw[arr] (sq) -- (sq |- s_mm1.south);
+    \draw[arr] (sk) -- (sk |- s_mm1.south);
+    \draw[arr] (s_mm1.north) -- (s_scl.south);
+    \draw[arr] (s_scl.north) -- (s_msk.south);
+    \draw[arr] (s_msk.north) -- (s_sm.south);
+    \draw[arr] (s_sm.north) |- (0.0, 3.00) -- (0.0, 3.04);
+    \draw[arr] (sv) |- (1.65, 2.95) -| (1.15, 3.04);
+    \coordinate (s_out) at (0.55, 3.92);
+    \draw[arr] (s_mm2.north) -- (s_out);
+    \node[dim, above=0.4mm of s_out, text=acInk] (s_out_l) {$\text{Attn}(\mathbf{Q},\mathbf{K},\mathbf{V})$};
+
+    \node[dim, anchor=north, align=center] (b_eq) at (0.45,-1.25)
+      {$\operatorname{softmax}\!\left(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{d_k}}\right)\mathbf{V}$};
+  \end{scope}
+
+  % ==========================================================================
+  % (c) MULTI-HEAD ATTENTION (Right-Right Inset, vertically aligned with (b))
+  % ==========================================================================
+  \begin{scope}[shift={(15.05, 0.42)}]
+    \node[sub, fill=acSteelFill, draw=acSteelEdge, minimum width=10mm] (ml1) at (-1.15, 0.00) {Linear};
+    \node[sub, fill=acSteelFill, draw=acSteelEdge, minimum width=10mm] (ml2) at ( 0.00, 0.00) {Linear};
+    \node[sub, fill=acSteelFill, draw=acSteelEdge, minimum width=10mm] (ml3) at ( 1.15, 0.00) {Linear};
+
+    % Layered parallel heads stack
+    \filldraw[fill=acCoralFill!60!white, draw=acCoralEdge, line width=0.5pt, rounded corners=1.5pt]
+      (-1.35, 1.32) rectangle (1.55, 2.02);
+    \filldraw[fill=acCoralFill!80!white, draw=acCoralEdge, line width=0.5pt, rounded corners=1.5pt]
+      (-1.45, 1.22) rectangle (1.45, 1.92);
+    \node[sub, fill=acCoralFill, draw=acCoralEdge, minimum width=29mm, minimum height=7mm]
+      (m_sdpa) at (-0.05, 1.48) {\textbf{Scaled Dot-Product}\\[-1pt]Attention ($\times h$ heads)};
+
+    \node[sub, fill=acSandFill, draw=acSandEdge, minimum width=26mm] (m_cat) at (0, 2.75) {Concat};
+    \node[sub, fill=acSteelFill, draw=acSteelEdge, minimum width=26mm] (m_outl) at (0, 3.60) {Linear ($\mathbf{W}^O$)};
+
+    \coordinate (mq) at (-1.15,-0.78);
+    \coordinate (mk) at ( 0.00,-0.78);
+    \coordinate (mv) at ( 1.15,-0.78);
+    \node[dim, below=0.4mm of mq, text=acInk] (mq_l) {$\mathbf{Q}$};
+    \node[dim, below=0.4mm of mk, text=acInk] (mk_l) {$\mathbf{K}$};
+    \node[dim, below=0.4mm of mv, text=acInk] (mv_l) {$\mathbf{V}$};
+
+    \draw[arr] (mq) -- (ml1.south);
+    \draw[arr] (mk) -- (ml2.south);
+    \draw[arr] (mv) -- (ml3.south);
+    \draw[arr] (ml1.north) -- (ml1.north |- m_sdpa.south);
+    \draw[arr] (ml2.north) -- (ml2.north |- m_sdpa.south);
+    \draw[arr] (ml3.north) -- (ml3.north |- m_sdpa.south);
+    \draw[arr] (0, 2.02) -- (m_cat.south);
+    \draw[arr] (m_cat.north) -- (m_outl.south);
+    \coordinate (m_top) at (0, 4.25);
+    \draw[arr] (m_outl.north) -- (m_top);
+    \node[dim, above=0.4mm of m_top, text=acInk] (m_top_l) {MultiHead$(\mathbf{Q},\mathbf{K},\mathbf{V})$};
+  \end{scope}
+
+  % ==========================================================================
+  % BACKGROUND FRAMES & SUB-PANEL LABELS (a), (b), (c)
+  % ==========================================================================
+  \begin{scope}[on background layer]
+    \node[panel, fit={(enc_mha)(enc_n2)(-1.95,-1.05)}, inner xsep=6pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acSteelEdge, anchor=south west]north west:Encoder ($\times N$)}] (p_enc) {};
+    \node[panel, fit={(dec_mmha)(dec_n3)(6.60,-1.05)}, inner xsep=6pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acCoralEdge, anchor=south east]north east:Decoder ($\times N$)}] (p_dec) {};
+    \node[inset, fit=(s_mm1)(s_mm2)(sv_l)(b_eq)(s_out_l), inner ysep=6pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acLavEdge]above:(b) Scaled Dot-Product Attn}] (p_sdpa) {};
+    \node[inset, fit={(ml1)(ml3)(m_outl)(mq_l)(mv_l)(m_top_l)(16.65,2.2)}, inner ysep=6pt,
+          label={[font=\sffamily\scriptsize\bfseries, text=acCoralEdge]above:(c) Multi-Head Attention}] (p_mha) {};
+  \end{scope}
+
+  % Clean bottom equation note for Multi-Head Attention under (b) & (c)
+  \node[font=\sffamily\tiny, text=acMuted, align=center] at (12.85, -2.05) {
+    $\text{MultiHead}(\mathbf{Q},\mathbf{K},\mathbf{V}) = \text{Concat}(\text{head}_1,\dots,\text{head}_h)\mathbf{W}^O,\quad \text{head}_i = \text{Attn}(\mathbf{Q}\mathbf{W}_i^Q,\;\mathbf{K}\mathbf{W}_i^K,\;\mathbf{V}\mathbf{W}_i^V)$
+  };
+
+  \node[font=\sffamily\scriptsize\bfseries, text=acInk] at (2.30,-3.90)
+    {(a) Overall Transformer Encoder--Decoder Architecture};
+
+\end{tikzpicture}
+\end{document}

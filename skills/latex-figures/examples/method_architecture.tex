@@ -1,0 +1,89 @@
+% Standalone Method / Model Architecture Diagram Template
+% Compile with: pdflatex / xelatex / tectonic method_architecture.tex
+% Target print width: double-column (~16.5 cm / 6.5 in)
+\documentclass[tikz,border=4pt]{standalone}
+
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+% --- Academic Soft Palette (Colorblind & Grayscale Friendly) ---
+\definecolor{cSlateFill}{HTML}{F1F5F9}   \definecolor{cSlateEdge}{HTML}{475569}
+\definecolor{cBlueFill}{HTML}{DBEAFE}    \definecolor{cBlueEdge}{HTML}{1D4ED8}
+\definecolor{cTealFill}{HTML}{CCFBF1}    \definecolor{cTealEdge}{HTML}{0F766E}
+\definecolor{cPurpleFill}{HTML}{EDE9FE}  \definecolor{cPurpleEdge}{HTML}{6D28D9}
+\definecolor{cAmberFill}{HTML}{FEF3C7}   \definecolor{cAmberEdge}{HTML}{B45309}
+\definecolor{cGroupBg}{HTML}{F8FAFC}     \definecolor{cGroupBorder}{HTML}{94A3B8}
+\definecolor{cInk}{HTML}{1E293B}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  node distance=7mm and 9mm,
+  basebox/.style={
+    rectangle, rounded corners=2.5pt, line width=0.75pt,
+    align=center, inner xsep=6pt, inner ysep=5pt,
+    minimum height=10mm, text=cInk
+  },
+  io/.style={basebox, fill=cSlateFill, draw=cSlateEdge, minimum width=21mm},
+  enc/.style={basebox, fill=cTealFill, draw=cTealEdge, minimum width=22mm},
+  core/.style={basebox, fill=cBlueFill, draw=cBlueEdge, minimum width=25mm},
+  spec/.style={basebox, fill=cPurpleFill, draw=cPurpleEdge, minimum width=25mm},
+  loss/.style={basebox, fill=cAmberFill, draw=cAmberEdge, minimum width=22mm},
+  op/.style={
+    circle, draw=cInk, fill=white, line width=0.75pt,
+    inner sep=1pt, minimum size=4.8mm, font=\scriptsize\bfseries
+  },
+  groupbox/.style={
+    rectangle, rounded corners=4pt, draw=cGroupBorder,
+    fill=cGroupBg, dashed, line width=0.65pt, inner sep=7pt
+  },
+  grouplbl/.style={font=\sffamily\scriptsize\bfseries, text=cSlateEdge},
+  flow/.style={-{Stealth[length=2.1mm,width=1.4mm]}, line width=0.85pt, draw=cInk},
+  skip/.style={-{Stealth[length=2.0mm,width=1.3mm]}, line width=0.75pt, densely dashed, draw=cSlateEdge},
+  lbl/.style={font=\sffamily\scriptsize, text=cSlateEdge}
+]
+
+  % --- Main Left-to-Right Backbone ---
+  \node[io]   (inp)  {\textbf{Input} $(I, M)$\\[-1pt]\scriptsize $4{\times}H{\times}W$};
+  \node[enc, right=of inp] (enc) {\textbf{Encoder}\\[-1pt]\scriptsize Down $\times 4$};
+
+  % Split anchor for dual-branch core block
+  \coordinate[right=5mm of enc] (split);
+  \node[core, above right=2mm and 6mm of split] (local) {\textbf{Local Branch}\\[-1pt]\scriptsize Depthwise Conv};
+  \node[spec, below right=2mm and 6mm of split] (freq)  {\textbf{Global Branch}\\[-1pt]\scriptsize Spectral / Attn};
+
+  \coordinate (mid_branches) at ($(local.east)!0.5!(freq.east)$);
+  \node[op, right=7mm of mid_branches] (fuse) {$\oplus$};
+  \node[enc, right=8mm of fuse] (dec) {\textbf{Decoder}\\[-1pt]\scriptsize Up $\times 4$};
+  \node[io, right=of dec] (out) {\textbf{Output} $\hat{I}$\\[-1pt]\scriptsize $3{\times}H{\times}W$};
+
+  % --- Supervision Branch ---
+  \node[loss, below=10mm of dec] (loss) {\textbf{Joint Loss}\\[-1pt]\scriptsize $\mathcal{L}_{\text{rec}} + \lambda\mathcal{L}_{\text{perc}}$};
+
+  % --- Grouping Box on Background Layer ---
+  \begin{scope}[on background layer]
+    \node[groupbox, fit=(local)(freq)(fuse),
+          label={[grouplbl]above:Dual-Domain Core Block ($\times N$)}] (core_grp) {};
+  \end{scope}
+
+  % --- Primary Dataflow Arrows ---
+  \draw[flow] (inp) -- (enc);
+  \draw[flow] (enc.east) -- (split) |- (local.west);
+  \draw[flow] (split) |- (freq.west);
+  \draw[flow] (local.east) -| (fuse.north);
+  \draw[flow] (freq.east) -| (fuse.south);
+  \draw[flow] (fuse) -- (dec);
+  \draw[flow] (dec) -- (out);
+
+  % --- Clean Orthogonal Skip Connection Above Core Stage ---
+  \draw[skip] (enc.north) -- ++(0, 12mm) -| (dec.north)
+    node[pos=0.25, above, lbl] {Multi-scale Skip Features};
+
+  % --- Loss Connection ---
+  \draw[skip] (out.south) |- (loss.east)
+    node[pos=0.75, below, lbl] {Training only};
+
+\end{tikzpicture}
+\end{document}

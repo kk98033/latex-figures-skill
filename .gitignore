@@ -1,0 +1,25 @@
+# LaTeX build intermediates
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.out
+*.toc
+*.xdv
+*.nav
+*.snm
+*.vrb
+
+# Python & virtualenvs
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/

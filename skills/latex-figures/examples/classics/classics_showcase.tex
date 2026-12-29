@@ -1,0 +1,48 @@
+% ============================================================================
+% Showcase Gallery of 4 Classic Model Architectures (Simple -> Complex)
+% Generated with the `latex-figures` Agent Skill
+% ============================================================================
+\documentclass[10pt]{article}
+\usepackage[margin=1.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{caption}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{5pt}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries \texttt{latex-figures} Showcase: Classic Model Architectures (Simple $\to$ Complex)}\\[2pt]
+  {\small Pure LaTeX / TikZ Vector Figures Compiled with Tectonic}
+\end{center}
+\vspace{2pt}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.72\textwidth]{classic_01_resnet.pdf}
+  \caption{\textbf{Level 1 (Simple) — Residual \& Bottleneck Blocks (He et al., CVPR 2016).} Side-by-side comparison of the standard two-layer $3{\times}3$ residual unit and the $1{\times}1$--$3{\times}3$--$1{\times}1$ bottleneck unit with optional projection shortcut $\mathbf{W}_s$.}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{classic_02_unet.pdf}
+  \caption{\textbf{Level 2 (Medium) — U-Net 3D Multi-Scale Encoder--Decoder (Ronneberger et al., MICCAI 2015).} Symmetric contracting and expanding pathways rendered as scaled 3D feature slabs ($64 \to 1024 \to 64$) linked by copy-and-concatenate skip connections.}
+\end{figure}
+
+\clearpage
+
+\begin{figure}[t!]
+  \centering
+  \includegraphics[width=\textwidth]{classic_03_transformer.pdf}
+  \caption{\textbf{Level 3 (Medium-Complex) — Transformer Architecture (Vaswani et al., NeurIPS 2017).} (a) Full $N$-layer encoder--decoder stack with sinusoidal positional encodings and cross-attention memory bridge; (b) scaled dot-product attention; (c) parallel multi-head attention decomposition.}
+\end{figure}
+
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=\textwidth]{classic_04_latent_diffusion.pdf}
+  \caption{\textbf{Level 4 (Complex) — Latent Diffusion Model (Rombach et al., CVPR 2022).} Perceptual VAE compression ($\mathcal{E},\mathcal{D}$) bridges pixel space to latent space, where a 3D time-conditioned U-Net $\epsilon_\theta$ performs iterative reverse denoising conditioned on multimodal embeddings $\tau_\theta(y)$ via cross-attention.}
+\end{figure}
+
+\end{document}
