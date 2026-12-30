@@ -5,13 +5,14 @@
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-SKILL.md-2E5E94)](skills/latex-figures/SKILL.md)
-[![Version](https://img.shields.io/badge/Version-v1.1.1-614E91)](plugin.json)
+[![Version](https://img.shields.io/badge/Version-v1.2.0-614E91)](plugin.json)
 [![LaTeX / TikZ](https://img.shields.io/badge/LaTeX-TikZ%20%7C%20PGFPlots-2C6E58)](skills/latex-figures/examples/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-B55231.svg)](LICENSE)
 
 `latex-figures-skill` turns AI coding agents (**Antigravity**, **Claude Code**, **Cursor**, **Codex**, and any tool supporting the open `SKILL.md` standard) into disciplined academic figure designers for top venues (**CVPR, ICCV, NeurIPS, ICML, IEEE, Nature, and theses**).
 
 Instead of generating cluttered box-and-arrow slides or broken TikZ code with overlapping labels, this skill enforces:
+- **4 Drop-In Visual Style Presets (`v1.2.0`)**: Instant zero-rewrite semantic token switching (`ac*`) across **`morandi-academic`** (default restrained 3–4 hues), **`single-accent`** (90% monochrome + 1 focal highlight hue with peer-reservation discipline), **`classic-mono`** (100% print-safe grayscale with 4 luminance tiers + stroke contrast), and **`high-contrast`** (slides & posters).
 - **Visual Semantics Blueprint (`Step 1.5`) & 7 Model-Family Visual Primitives (`v1.1.1`)**: Explicitly maps 6 visual semantics — data axes, weight sharing/cloning, temporal/block unrolling, segmented feature concatenation & trapezoid projections, frozen vs. trainable bridges, and **column-order planarity / repeat-scope closure** — onto domain primitives (scaled 3D tensor slabs, tilted 1-hop/2-hop graph planes, dual-rail GRU circuits, shifted-window grids, colored query strips, binary attention masks, gated SSM tracks) while explicitly forbidding uniform horizontal box-chains.
 - **15 Top-Venue Layout, Topology & Routing Invariants (`v1.1.1`)**: Enforces fit-everything framing, background-layer container draw order, relative inter-panel corridors, foreground gutter callouts, single-baseline alignment, port-exclusive operators, silent single-sample notation, graphic swatch legends, **zero cross-tower wire slicing (Column-Order Planarity)**, **repeat-block residual closure (`+` inside `×L`)**, and **dimensional operator precision (`\odot` vs. `1→N` `\otimes` vs. `\Sigma_N`)** within native `18–22 cm` double-column geometry.
 - **Right Backend for Each Figure**: Pure **TikZ** for architectures/flowcharts, **PGFPlots** for compact native plots, **Matplotlib (`uv run`)** with Type-42 TrueType fonts (`.pdf` + `.png` + `.pgf`) for dense statistical plots, plus `booktabs` tables & `algorithm2e` pseudocode.
@@ -158,7 +159,7 @@ latex-figures-skill/
     └── latex-figures/
         ├── SKILL.md                              # Core workflow, Step 1.5 blueprint & 7 visual gates
         ├── references/
-        │   ├── design-system.md                  # Venue widths, palettes & 15 layout/topology invariants
+        │   ├── design-system.md                  # Venue widths, 4 style presets & 15 layout/topology invariants
         │   ├── tikz-architectures.md             # 7 model-family visual primitives & macros
         │   ├── pgfplots-and-matplotlib.md        # PGFPlots vs. Matplotlib Type-42 PDF/PGF guide
         │   └── latex-tables-and-algorithms.md    # booktabs & algorithm2e standards

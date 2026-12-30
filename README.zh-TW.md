@@ -5,27 +5,29 @@
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-SKILL.md-2E5E94)](skills/latex-figures/SKILL.md)
-[![Version](https://img.shields.io/badge/Version-v1.1.1-614E91)](plugin.json)
+[![Version](https://img.shields.io/badge/Version-v1.2.0-614E91)](plugin.json)
 [![LaTeX / TikZ](https://img.shields.io/badge/LaTeX-TikZ%20%7C%20PGFPlots-2C6E58)](skills/latex-figures/examples/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-B55231.svg)](LICENSE)
 
 `latex-figures-skill` 遵循開放的 **`SKILL.md`** 標準，同時相容 **Google Antigravity**、**Claude Code**、**Cursor** 與 **Codex**，讓 AI Agent 直接產出符合 **CVPR / ICCV / NeurIPS / ICML / IEEE / Nature 與碩博論文** 發表水準的向量圖表。
 
-### 為什麼需要這個 Skill？（`v1.1.1` 架構規則升級）
+### 為什麼需要這個 Skill？（`v1.2.0` 多風格選配＋架構規則升級）
 
-一般讓 AI 直接寫 TikZ 或畫架構圖，最常出現「滿版千篇一律的圓角文字框（像簡報而不像論文）」、「座標亂撞、跨塔線條橫切穿過無關模組」、「漏分號或漏載 `usetikzlibrary` 編譯失敗」等問題。本 Skill 透過四層機制根治這些痛點：
+一般讓 AI 直接寫 TikZ 或畫架構圖，最常出現「滿版千篇一律的圓角文字框（像簡報而不像論文）」、「座標亂撞、跨塔線條橫切穿過無關模組」、「漏分號或漏載 `usetikzlibrary` 編譯失敗」等問題。本 Skill 透過五層機制根治這些痛點：
 
-1. **視覺語意藍圖（`Step 1.5`）與 7 大模型家族視覺原語（`v1.1.1`）**：
+1. **4 套可選論文視覺風格預設（`v1.2.0` 零改結構抽換色票）**：
+   - 全圖統一語意色票變數（`ac*`），一句話即可無縫切換：**`morandi-academic`**（預設莫蘭迪 3–4 色）、**`single-accent`**（90% 黑白灰＋單一焦點色，並遵守對等項目不誤上重點色規則）、**`classic-mono`**（100% 傳統黑白灰階四明度＋粗細線型，紙本列印無損）、**`high-contrast`**（簡報／海報高對比）。
+2. **視覺語意藍圖（`Step 1.5`）與 7 大模型家族視覺原語**：
    - 下筆寫 TikZ 前強制規劃 6 大語意映射（資料軸向、權重共享／複製、時間／層級展開、分段張量串接與升／降維梯形、凍結／可訓練雙重編碼、**欄位拓撲平面化與重複框殘差閉包**），**明文禁止退化為千篇一律的水平方塊鏈**。
    - 內建 7 大模型家族即抄即用巨集：等距 3D 立體張量塊（`\tenslab`）、時序圖卡片與傾斜 1-hop/2-hop 圖平面、雙軌獨立埠位 GRU 門控電路、分段特徵串接條（`\concatbar`）、階層式 Patch Merging 與偏移視窗格網、冰藍雪花凍結編碼（`\snowflake`）、學習查詢條（`\querystrip`）、二值注意力遮罩矩陣（`\attnmask`），以及雙副本平面注入與 SSM 通道展開／縮併模式。
-2. **15 條頂會版面、拓撲與走線不變量（`v1.1.1`）**：
-   - 經真實頂會論文基準校對與跨模型純文字盲測淬鍊出 15 條幾何與拓撲鐵律：全標註 `fit` 包覆、背景容器繪製順序、相對面板走廊定位、窄距維度拉高引線、前景走廊放大引線、單一基線對齊、單樣本靜默省略 Batch 軸、緊湊行內指數、雙軌獨立埠位、零死端輸出、圖形色塊圖例，以及 **`v1.1.1` 新增的欄位拓撲排序（零跨塔橫切）、重複框殘差閉包（`+` 包入 `×L` 框內）與張量運算子維度精確性（區分 `\odot`、`1→N` 廣播 `\otimes` 與縮併 `\Sigma_N`）**。
-3. **依圖種自動選用最佳引擎**：
+3. **15 條頂會版面、拓撲與走線不變量**：
+   - 經真實頂會論文基準校對與跨模型純文字盲測淬鍊出 15 條幾何與拓撲鐵律：全標註 `fit` 包覆、背景容器繪製順序、相對面板走廊定位、窄距維度拉高引線、前景走廊放大引線、單一基線對齊、單樣本靜默省略 Batch 軸、緊湊行內指數、雙軌獨立埠位、零死端輸出、圖形色塊圖例，以及**欄位拓撲排序（零跨塔橫切）、重複框殘差閉包（`+` 包入 `×L` 框內）與張量運算子維度精確性（區分 `\odot`、`1→N` 廣播 `\otimes` 與縮併 `\Sigma_N`）**。
+4. **依圖種自動選用最佳引擎**：
    - **架構圖／流程圖**：純 LaTeX **TikZ**（`standalone` 獨立可編譯 `.tex`）。
    - **簡潔統計圖**：純 LaTeX **PGFPlots**（`compat=1.18` + `groupplots`）。
    - **密集數據圖／誤差帶／熱力圖**：Python **Matplotlib**（`uv run` 零污染執行，強制 `pdf.fonttype = 42` 通過 IEEE PDF eXpress 驗證，同步匯出向量 `.pdf`＋300 DPI `.png`＋`.pgf`）。
    - **表格與演算法**：附 `booktabs` 三線表與 `algorithm2e` 偽代碼規範。
-4. **靜態 QA ＋ 7 道視覺驗收閉環**：
+5. **靜態 QA ＋ 7 道視覺驗收閉環**：
    - 內建 [`latex_figure_qa.py`](skills/latex-figures/scripts/latex_figure_qa.py) 自動抓出括號不平衡、環境未配對、TikZ 漏分號 `;`、未宣告 `\usetikzlibrary`、`fit=` / `calc` 地雷、中文 `xeCJK` 需求，以及 `v1.1.0` 新增的規則洩漏字串、上下標 `\frac` 與多餘 Batch 軸 `B×` 警告。
    - 若本機有安裝 **Tectonic / XeLaTeX / pdfLaTeX**，腳本會自動編譯成向量 `.pdf` 並透過 `PyMuPDF` 轉成 **300 DPI `.png`**，強制 Agent 依 7 道視覺關卡逐項檢驗（含 **Gate 7：去文字可讀性與機制完整度**），修到零瑕疵才交付。
 

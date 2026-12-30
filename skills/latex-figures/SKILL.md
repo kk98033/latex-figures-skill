@@ -31,13 +31,18 @@ Select the tool that matches the figure type — do **not** force every figure i
 
 Follow these steps in order for every figure request:
 
-### Step 1: Lock Venue, Language & Geometry
+### Step 1: Lock Venue, Language, Style Preset & Geometry
 Confirm (or infer cleanly from context):
 1. **Target venue width**: e.g., IEEE/CVPR single-column (`3.3 in` / `8.4 cm`), double-column (`7.0 in` / `17.8 cm`), NeurIPS/ICLR (`5.5 in` / `14.0 cm`), or thesis (`15 cm`).
 2. **Label language**:
    - English only -> `pdflatex` / `xelatex` / `tectonic` compatible.
    - Contains CJK (Traditional/Simplified Chinese, Japanese) -> **must** use `\usepackage{xeCJK}` (or `ctex`) and note `XeLaTeX` compiler requirement (especially for Overleaf).
-3. **Truthfulness**: Never invent experimental metrics, tensor dimensions, or module names. When drawing a model or pipeline from a workspace codebase, read the actual source code (`__init__`, `forward`, config, evaluation logs) first.
+3. **Visual Style Preset** (drop-in semantic token swap — see [design-system.md](./references/design-system.md) Section 2A):
+   - **`morandi-academic` (Default)**: Restrained 3–4 muted Morandi hues (CVPR / NeurIPS / ICML digital PDFs).
+   - **`single-accent`**: 90% neutral black/white/slate + **1 refined accent hue** (crimson or navy) strictly for the novel/highlighted component (classic Swin / ControlNet / IEEE Trans look — use when the user asks for 「少一點顏色／傳統一點／單重點色／簡潔經典」).
+   - **`classic-mono`**: 100% pure grayscale / black-and-white using 4 luminance tiers + stroke weight/dash styles (print-first IEEE, Springer, traditional theses — use when the user asks for 「黑白／單色／純灰階／傳統黑白論文風」).
+   - **`high-contrast`**: Crisper saturated semantic hues (Beamer slides, posters, or dense multimodal diagrams).
+4. **Truthfulness**: Never invent experimental metrics, tensor dimensions, or module names. When drawing a model or pipeline from a workspace codebase, read the actual source code (`__init__`, `forward`, config, evaluation logs) first.
 
 ### Step 1.5: Visual Semantics Blueprint (Before Writing Any TikZ)
 Before authoring any architecture diagram, explicitly map the model's core mechanisms onto **6 visual semantics** (pick all that apply):

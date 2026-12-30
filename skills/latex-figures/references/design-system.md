@@ -21,23 +21,81 @@ Never draw an oversized canvas and rely on `\resizebox{\linewidth}{!}` — that 
 
 ## 2. Color Palettes (Colorblind-Safe & Grayscale-Safe)
 
-### A. Top-Venue Restrained Academic Palette (CVPR / NeurIPS / TPAMI)
-Avoid garish 6-color Tailwind dashboard cards. Use a calm neutral paper canvas (`#F7F8FA` containers, `#2B3440` charcoal ink, `0.6pt` fine strokes) and **at most 3–4 muted semantic hues**:
+### A. Selectable Architecture Style Presets (Drop-In Token Swap)
+Every TikZ architecture diagram uses the **exact same 12 semantic color tokens** (`acInk`, `acMuted`, `acPaper`, `acBorder`, `acSteel*`, `acSage*`, `acCoral*`, `acLav*`, `acSand*`, `acFrozen*`, `acTrain*`). Switching visual style requires swapping **only** the `\definecolor` block below — zero geometry edits needed.
 
+| Preset | Best For | Visual Feel |
+| :--- | :--- | :--- |
+| **`morandi-academic`** *(Default)* | CVPR / ICCV / NeurIPS / ICML digital PDFs | Restrained 3–4 muted Morandi hues on calm `#F7F8FA` paper |
+| **`single-accent`** | Classic IEEE Trans / Swin / ControlNet style | 90% neutral black/white/light-slate + **1 accent hue** strictly for the core highlight |
+| **`classic-mono`** | Traditional theses / B&W print / Springer / Elsevier | 100% pure grayscale using 4 luminance steps + bold/dashed stroke hierarchy |
+| **`high-contrast`** | Beamer slides / posters / dense multimodal VLMs | Crisper saturated semantic colors legible from across a room |
+
+#### Preset 1: `morandi-academic` *(Default)*
 ```latex
-% Restrained publication palette (muted fill + refined darker stroke)
+% Preset: morandi-academic (Restrained 3-4 muted hues — Default)
 \definecolor{acInk}{HTML}{232B35}        % Primary dark charcoal text & strokes
 \definecolor{acMuted}{HTML}{5A6577}      % Secondary labels & tensor dimensions
 \definecolor{acPaper}{HTML}{F7F8FA}      % Subtle outer stage / inset fill
 \definecolor{acBorder}{HTML}{AEB7C4}     % Dashed container border
-\definecolor{acSteelFill}{HTML}{E6EFF8}  \definecolor{acSteelEdge}{HTML}{336599}   % Primary proposed / core
-\definecolor{acSageFill}{HTML}{E7F3EE}   \definecolor{acSageEdge}{HTML}{2F735E}    % Auxiliary / structure / backbone
-\definecolor{acCoralFill}{HTML}{FBECE6}  \definecolor{acCoralEdge}{HTML}{B85432}   % Highlight / novel gate / guard
-\definecolor{acLavFill}{HTML}{EFEBF8}    \definecolor{acLavEdge}{HTML}{655296}     % Spectral / attention / DAG
-\definecolor{acSandFill}{HTML}{FAF4E4}   \definecolor{acSandEdge}{HTML}{9E7628}    % Training-only / supervision
-% Frozen vs. Trainable semantic tokens (Multimodal / Foundation Models)
-\definecolor{acFrozenFill}{HTML}{D8E7F6} \definecolor{acFrozenEdge}{HTML}{2B5C8F}  % Cool ice-blue = Frozen backbone (+ snowflake icon)
-\definecolor{acTrainFill}{HTML}{FAF1DA}  \definecolor{acTrainEdge}{HTML}{B27B22}   % Warm cream = Trainable bridge / adapter
+\definecolor{acSteelFill}{HTML}{E6EFF8}  \definecolor{acSteelEdge}{HTML}{2E5E94}   % Primary proposed / core
+\definecolor{acSageFill}{HTML}{E6F2ED}   \definecolor{acSageEdge}{HTML}{2C6E58}    % Auxiliary / structure / backbone
+\definecolor{acCoralFill}{HTML}{FBECE6}  \definecolor{acCoralEdge}{HTML}{B55231}   % Highlight / novel gate / guard
+\definecolor{acLavFill}{HTML}{EFEBF7}    \definecolor{acLavEdge}{HTML}{614E91}     % Spectral / attention / head
+\definecolor{acSandFill}{HTML}{FAF4E3}   \definecolor{acSandEdge}{HTML}{9C7426}    % Training-only / supervision
+\definecolor{acFrozenFill}{HTML}{D8E7F6} \definecolor{acFrozenEdge}{HTML}{2B5C8F}  % Cool ice-blue = Frozen (+ snowflake)
+\definecolor{acTrainFill}{HTML}{FAF1DA}  \definecolor{acTrainEdge}{HTML}{B27B22}   % Warm cream = Trainable bridge
+```
+
+#### Preset 2: `single-accent` *(Classic Monochrome + 1 Highlight Hue)*
+```latex
+% Preset: single-accent (Traditional neutral slate + 1 refined crimson accent)
+% Tip: Swap acCoralFill/Edge to #E6EFF8 / #1F4E79 for a classic IEEE navy accent.
+\definecolor{acInk}{HTML}{1E242B}
+\definecolor{acMuted}{HTML}{5C6672}
+\definecolor{acPaper}{HTML}{F8F9FA}
+\definecolor{acBorder}{HTML}{9AA4B0}
+\definecolor{acSteelFill}{HTML}{EDF1F5}  \definecolor{acSteelEdge}{HTML}{2F3B47}
+\definecolor{acSageFill}{HTML}{F5F7F9}   \definecolor{acSageEdge}{HTML}{4A5563}
+\definecolor{acCoralFill}{HTML}{FBECE7}  \definecolor{acCoralEdge}{HTML}{B54A2A}   % Single Accent Highlight
+\definecolor{acLavFill}{HTML}{FFFFFF}    \definecolor{acLavEdge}{HTML}{2F3B47}
+\definecolor{acSandFill}{HTML}{F3F4F6}   \definecolor{acSandEdge}{HTML}{5C6672}
+\definecolor{acFrozenFill}{HTML}{E5E9EF} \definecolor{acFrozenEdge}{HTML}{4A5563}
+\definecolor{acTrainFill}{HTML}{FBECE7}  \definecolor{acTrainEdge}{HTML}{B54A2A}
+```
+> **Single-Accent Reservation Rule**: Under `single-accent`, reserve `acCoralFill`/`acCoralEdge` **exclusively** for the genuine focal mechanism (e.g., novel block, final readout, target output). Keep symmetric peers (e.g., equal stations or equal input categories) in neutral tones (`acSteel*`, `acSage*`, `acLav*`) so no peer is falsely singled out.
+
+#### Preset 3: `classic-mono` *(100% Traditional Grayscale / B&W Print-Safe)*
+```latex
+% Preset: classic-mono (Pure grayscale: 4 distinct luminance tiers + stroke contrast)
+\definecolor{acInk}{HTML}{181B20}
+\definecolor{acMuted}{HTML}{59606B}
+\definecolor{acPaper}{HTML}{FAFAFB}
+\definecolor{acBorder}{HTML}{8E96A0}
+\definecolor{acSteelFill}{HTML}{E6EBEF}  \definecolor{acSteelEdge}{HTML}{262B32}   % Tier 2: light-mid gray
+\definecolor{acSageFill}{HTML}{F3F5F7}   \definecolor{acSageEdge}{HTML}{3D444E}    % Tier 1: soft light gray
+\definecolor{acCoralFill}{HTML}{D2D8E0}  \definecolor{acCoralEdge}{HTML}{111418}   % Tier 3: bold dark highlight
+\definecolor{acLavFill}{HTML}{FFFFFF}    \definecolor{acLavEdge}{HTML}{262B32}     % Tier 0: crisp white
+\definecolor{acSandFill}{HTML}{EFEFF2}   \definecolor{acSandEdge}{HTML}{4F5660}    % Dashed training-only
+\definecolor{acFrozenFill}{HTML}{DCE1E8} \definecolor{acFrozenEdge}{HTML}{3D444E}  % Frozen (+ snowflake)
+\definecolor{acTrainFill}{HTML}{FFFFFF}  \definecolor{acTrainEdge}{HTML}{111418}   % Trainable (bold black stroke)
+```
+> **Monochrome Readability Tip**: Under `classic-mono`, reinforce hierarchy with **line weight** (`0.55pt` normal vs. `1.0pt` emphasized) and **dash patterns** (`solid` vs. `densely dashed` vs. `dotted`) rather than relying on gray shade alone.
+
+#### Preset 4: `high-contrast` *(Crisp Vivid — Slides, Posters & Dense Multimodal)*
+```latex
+% Preset: high-contrast (Higher saturation for projectors, posters & dense VLMs)
+\definecolor{acInk}{HTML}{141920}
+\definecolor{acMuted}{HTML}{4B5563}
+\definecolor{acPaper}{HTML}{F6F8FB}
+\definecolor{acBorder}{HTML}{94A3B8}
+\definecolor{acSteelFill}{HTML}{D8EAFE}  \definecolor{acSteelEdge}{HTML}{1D5FA7}
+\definecolor{acSageFill}{HTML}{D7F3E7}   \definecolor{acSageEdge}{HTML}{1B7A5A}
+\definecolor{acCoralFill}{HTML}{FDE2D8}  \definecolor{acCoralEdge}{HTML}{C84723}
+\definecolor{acLavFill}{HTML}{E9E0FC}    \definecolor{acLavEdge}{HTML}{5B3E9E}
+\definecolor{acSandFill}{HTML}{FEF0C7}   \definecolor{acSandEdge}{HTML}{B57614}
+\definecolor{acFrozenFill}{HTML}{CFE5FC} \definecolor{acFrozenEdge}{HTML}{1D5FA7}
+\definecolor{acTrainFill}{HTML}{FDECC8}  \definecolor{acTrainEdge}{HTML}{B57614}
 ```
 
 **Anti-Dashboard Academic Rules**:
