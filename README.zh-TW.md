@@ -5,21 +5,21 @@
 [English](README.md) | [繁體中文](README.zh-TW.md)
 
 [![Agent Skill](https://img.shields.io/badge/Agent%20Skill-SKILL.md-2E5E94)](skills/latex-figures/SKILL.md)
-[![Version](https://img.shields.io/badge/Version-v1.1.0-614E91)](plugin.json)
+[![Version](https://img.shields.io/badge/Version-v1.1.1-614E91)](plugin.json)
 [![LaTeX / TikZ](https://img.shields.io/badge/LaTeX-TikZ%20%7C%20PGFPlots-2C6E58)](skills/latex-figures/examples/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-B55231.svg)](LICENSE)
 
 `latex-figures-skill` 遵循開放的 **`SKILL.md`** 標準，同時相容 **Google Antigravity**、**Claude Code**、**Cursor** 與 **Codex**，讓 AI Agent 直接產出符合 **CVPR / ICCV / NeurIPS / ICML / IEEE / Nature 與碩博論文** 發表水準的向量圖表。
 
-### 為什麼需要這個 Skill？（`v1.1.0` 重磅升級）
+### 為什麼需要這個 Skill？（`v1.1.1` 架構規則升級）
 
-一般讓 AI 直接寫 TikZ 或畫架構圖，最常出現「滿版千篇一律的圓角文字框（像簡報而不像論文）」、「座標亂撞、箭頭穿字」、「漏分號或漏載 `usetikzlibrary` 編譯失敗」等問題。本 Skill 透過四層機制根治這些痛點：
+一般讓 AI 直接寫 TikZ 或畫架構圖，最常出現「滿版千篇一律的圓角文字框（像簡報而不像論文）」、「座標亂撞、跨塔線條橫切穿過無關模組」、「漏分號或漏載 `usetikzlibrary` 編譯失敗」等問題。本 Skill 透過四層機制根治這些痛點：
 
-1. **視覺語意藍圖（`Step 1.5`）與 7 大模型家族視覺原語（`v1.1.0`）**：
-   - 下筆寫 TikZ 前強制規劃 5 大語意映射（資料軸向、權重共享、時間／層級展開、分段張量串接、凍結／可訓練雙重編碼），**明文禁止退化為千篇一律的水平方塊鏈**。
-   - 內建 7 大模型家族即抄即用巨集：等距 3D 立體張量塊（`\tenslab`）、時序圖卡片與傾斜 1-hop/2-hop 圖平面、雙軌獨立埠位 GRU 門控電路、分段特徵串接條（`\concatbar`）、階層式 Patch Merging 與偏移視窗格網、冰藍雪花凍結編碼（`\snowflake`）、學習查詢條（`\querystrip`）與二值注意力遮罩矩陣（`\attnmask`）。
-2. **12 條頂會版面、幾何與走線不變量（`v1.1.0`）**：
-   - 統整真實頂會論文基準校對出的 12 條幾何鐵律：全標註 `fit` 包覆、背景容器繪製順序、相對面板走廊定位、窄距維度拉高引線、前景走廊放大引線、單一基線對齊、單樣本靜默省略 Batch 軸、緊湊行內指數、雙軌獨立埠位、零死端輸出與圖形色塊圖例。
+1. **視覺語意藍圖（`Step 1.5`）與 7 大模型家族視覺原語（`v1.1.1`）**：
+   - 下筆寫 TikZ 前強制規劃 6 大語意映射（資料軸向、權重共享／複製、時間／層級展開、分段張量串接與升／降維梯形、凍結／可訓練雙重編碼、**欄位拓撲平面化與重複框殘差閉包**），**明文禁止退化為千篇一律的水平方塊鏈**。
+   - 內建 7 大模型家族即抄即用巨集：等距 3D 立體張量塊（`\tenslab`）、時序圖卡片與傾斜 1-hop/2-hop 圖平面、雙軌獨立埠位 GRU 門控電路、分段特徵串接條（`\concatbar`）、階層式 Patch Merging 與偏移視窗格網、冰藍雪花凍結編碼（`\snowflake`）、學習查詢條（`\querystrip`）、二值注意力遮罩矩陣（`\attnmask`），以及雙副本平面注入與 SSM 通道展開／縮併模式。
+2. **15 條頂會版面、拓撲與走線不變量（`v1.1.1`）**：
+   - 經真實頂會論文基準校對與跨模型純文字盲測淬鍊出 15 條幾何與拓撲鐵律：全標註 `fit` 包覆、背景容器繪製順序、相對面板走廊定位、窄距維度拉高引線、前景走廊放大引線、單一基線對齊、單樣本靜默省略 Batch 軸、緊湊行內指數、雙軌獨立埠位、零死端輸出、圖形色塊圖例，以及 **`v1.1.1` 新增的欄位拓撲排序（零跨塔橫切）、重複框殘差閉包（`+` 包入 `×L` 框內）與張量運算子維度精確性（區分 `\odot`、`1→N` 廣播 `\otimes` 與縮併 `\Sigma_N`）**。
 3. **依圖種自動選用最佳引擎**：
    - **架構圖／流程圖**：純 LaTeX **TikZ**（`standalone` 獨立可編譯 `.tex`）。
    - **簡潔統計圖**：純 LaTeX **PGFPlots**（`compat=1.18` + `groupplots`）。

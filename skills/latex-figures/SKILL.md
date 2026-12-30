@@ -40,19 +40,20 @@ Confirm (or infer cleanly from context):
 3. **Truthfulness**: Never invent experimental metrics, tensor dimensions, or module names. When drawing a model or pipeline from a workspace codebase, read the actual source code (`__init__`, `forward`, config, evaluation logs) first.
 
 ### Step 1.5: Visual Semantics Blueprint (Before Writing Any TikZ)
-Before authoring any architecture diagram, explicitly map the model's core mechanisms onto **5 visual semantics** (pick all that apply):
+Before authoring any architecture diagram, explicitly map the model's core mechanisms onto **6 visual semantics** (pick all that apply):
 1. **Data Axes**: Map spatial grids (`H×W`), graph topologies (`G=(V,E)`), temporal sequences (`t-k ... t`), channel depth, or multimodal streams onto distinct geometric primitives rather than identical rectangles.
-2. **Weight Sharing**: Show shared parameters with an explicit visual indicator (e.g., a T-fork dotted bracket across unrolled steps or stacked identical cards), never prose alone.
+2. **Weight Sharing & Cloning**: Show shared or cloned parameters with an explicit visual indicator (e.g., a T-fork dotted bracket across unrolled steps, stacked identical cards, or dotted `Clone` arrows bridging locked and trainable copies), never prose alone.
 3. **Unrolling vs. Stacking**: Unroll recurrent steps (`RNN` / `LSTM` / `GRU` / `T-GCN`) or paired blocks (`Block l`, `Block l+1` for `W-MSA` + `SW-MSA`) whenever cross-step or cross-layer interaction is central to the method.
-4. **Tensor Reshaping, Concatenation & Token Bridging**: Depict feature/node concatenation as **segmented bars** (e.g., `4×32 → 128`), spatial downsampling as **scaled 3D tensor slabs** (`\tenslab`), and multimodal/prompt tokens as persistent colored **query strips** (`[Queries] + [Prefix]`).
+4. **Tensor Reshaping, Concatenation & Token Bridging**: Depict feature/node concatenation as **segmented bars** (e.g., `4×32 → 128`), spatial downsampling as **scaled 3D tensor slabs** (`\tenslab`), linear channel expansion/contraction as **trapezoids** (`D → ED → D`), and multimodal/prompt tokens as persistent colored **query strips** (`[Queries] + [Prefix]`).
 5. **Frozen vs. Trainable & Paradigm Lanes**: Dual-code frozen backbones (cool ice-blue `acFrozenFill` + `\snowflake` icon) against trainable bridges (warm cream `acTrainFill`), and separate mutually exclusive inference paradigms into labeled lanes divided by a dashed rule.
+6. **Column-Order Planarity & Repeat-Scope Closure**: Before assigning left-to-right column positions for multi-tower or multi-branch architectures, check producer→consumer adjacency so **shared consumers sit adjacent to both producers** (e.g., `[Locked Enc] | [Locked Dec] | [Condition Copy]` or `[Unified U-Net] | [Side Branch]`) with **zero cross-tower wire slicing** through unrelated towers. For any repeated block (`×N` / `×L`), ensure the dashed repeat container encloses its internal residual `+` and normalization layers.
 
 ### Step 2: Author Clean, Publication-Grade Code
 - **Top-Venue Visual Discipline (Anti-Dashboard & No Uniform Box-Chain Rule)**:
   - **NEVER fall back to a uniform horizontal box-chain** (`[Box A] -> [Box B] -> [Box C] -> [Box D]`) for neural architectures. Select domain-specific visual primitives from the **7 model families** in [references/tikz-architectures.md](./references/tikz-architectures.md) and verified references in [examples/classics/](./examples/classics/).
   - Represent CNN/FPN/U-Net/Hierarchical-ViT feature maps as **scaled 3D tensor slabs** (`\tenslab`), add lightweight vector schematic thumbnails (input image, patch grid, graph snapshots, attention masks), and split complex modules into `(a)` macro overview + `(b)/(c)` mechanism insets.
   - **Silent Batch-Axis Omission & Zero Meta-Text Leakage**: Omit the batch axis `B` in architecture figures (standard single-sample paper notation: e.g., $C{\times}H{\times}W$ or $N{\times}P$, never $B{\times}C{\times}H{\times}W$). Apply this convention **silently** — NEVER print `(Batch axis omitted)` or internal draft/experiment tags (`V3.1`, `V3.2`) inside the figure.
-  - Use a restrained academic palette and enforce all **12 layout, geometry & routing invariants** in [design-system.md](./references/design-system.md). Keep software implementation details (ports, DB filenames, HTTP routes, file sizes in MB) out of academic diagrams; use clean math notation matching the paper text.
+  - Use a restrained academic palette and enforce all **15 layout, geometry & routing invariants** in [design-system.md](./references/design-system.md). Keep software implementation details (ports, DB filenames, HTTP routes, file sizes in MB) out of academic diagrams; use clean math notation matching the paper text.
   - Design natively to **`18–22 cm`** width for double-column venues so fonts stay crisp without heavy shrinking.
 - **For TikZ / PGFPlots**:
   - Start from the matching template in [examples/](./examples/) rather than writing boilerplate from scratch.
@@ -92,7 +93,11 @@ Whenever a `.png` preview is produced (either from local TeX compilation or Matp
    - **Gate 4 — Clean alignment**: sibling boxes, stages, and dimension rows share baselines/centers; orthogonal edges (`-|`, `|-`) and port-exclusive circuits stay crisp.
    - **Gate 5 — Visual hierarchy**: clear flow direction (left-to-right or top-to-bottom), muted container fills rendered before inner frames, high-contrast foreground text.
    - **Gate 6 — Grayscale & colorblind safety**: curves/groups and frozen/trainable states stay distinguishable via icons, line styles, marker shapes, or luminance.
-   - **Gate 7 — De-Texted Readability & Mechanism Fidelity**: mentally hide all text labels — if only uniform rectangles and arrows remain, **FAIL** and redesign using domain visual primitives (3D slabs, graph planes, shifted windows, segmented bars, query strips, binary masks). Also verify **zero dead-end outputs** and **wire-by-wire equation completeness** (every term in displayed gate/attention equations has an explicit incoming wire).
+   - **Gate 7 — De-Texted Readability & Mechanism Fidelity**: mentally hide all text labels — if only uniform rectangles and arrows remain, **FAIL** and redesign using domain visual primitives (3D slabs, graph planes, shifted windows, segmented bars, query strips, binary masks, expanding/contracting trapezoids). Also verify:
+     - **Zero dead-end outputs** and **wire-by-wire equation completeness** (every term in displayed gate/attention equations has an explicit incoming wire).
+     - **Zero cross-tower wire slicing** (no multi-scale skip or injection bus cuts straight across an unrelated middle tower).
+     - **Repeat-block residual closure** (any repeated `×N`/`×L` Pre-Norm/Post-Norm container encloses its `+` residual junction inside it).
+     - **Operator dimensional precision** (`\odot` reserved for same-shape element-wise product; distinguish broadcast/fan-out `\otimes` or `1→N` lanes from state/axis contraction `\langle\cdot,\cdot\rangle` / `\Sigma_N`).
 3. If any issue is found, fix the source, re-run QA/render, and re-inspect before delivering.
 
 ### Step 5: Deliver Clear Integration Instructions

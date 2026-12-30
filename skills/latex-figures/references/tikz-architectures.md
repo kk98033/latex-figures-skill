@@ -209,23 +209,31 @@ Dual-code frozen vs. trainable modules, persistent query token strips, binary at
 - **3-Mode Self-Attention Bridges**: Between dual Q-Former towers, draw three vertically offset interaction arrows (`+0.39` bi-directional `ITM`, `0` uni-directional causal `ITG`, `-0.35` dashed blocked `×` `ITC`), and wire every output token/representation to its objective (`ITM`, `ITC`, `ITG`) with zero dead ends.
 - **Mutually Exclusive Paradigm Lanes**: Separate Decoder-Only (OPT) and Encoder–Decoder (FlanT5) frozen LLM branches with a horizontal dashed divider, showing visual token concatenation `[Soft Prompts] + [Prefix Text]` explicitly.
 
-### Family 6: Diffusion / Generative Models (Pixel vs. Latent Space)
-Partition the canvas into distinct `Pixel Space` and `Latent Space` containers bridged by converging/expanding VAE encoder/decoder trapezoids ($\mathcal{E}, \mathcal{D}$), show the forward noise schedule $q(z_t|z_0)$ and iterative reverse denoising U-Net loop $\epsilon_\theta(z_t, t, \tau_\theta(y))$, and inject multimodal conditioning via a cross-attention inset (see [classic_04_latent_diffusion.tex](../examples/classics/classic_04_latent_diffusion.tex)).
+### Family 6: Diffusion / Generative & Dual-Copy Conditioning (`LDM / ControlNet`)
+- **Pixel vs. Latent Space**: Partition the canvas into distinct `Pixel Space` and `Latent Space` containers bridged by converging/expanding VAE encoder/decoder trapezoids ($\mathcal{E}, \mathcal{D}$), show the forward noise schedule $q(z_t|z_0)$ and iterative reverse denoising U-Net loop $\epsilon_\theta(z_t, t, \tau_\theta(y))$, and inject multimodal conditioning via a cross-attention inset (see [classic_04_latent_diffusion.tex](../examples/classics/classic_04_latent_diffusion.tex)).
+- **Planar Dual-Copy Injection (Zero Cross-Tower Slicing)**: When a trainable side copy (e.g., ControlNet) clones only the Encoder+Middle of a locked U-Net and injects multi-scale Zero-Conv outputs into the locked Decoder, **NEVER order the columns `[Trainable Copy] | [Locked Enc+Mid] | [Locked Dec]`** (which forces every injection bus to slice through `Locked Enc+Mid`). Instead use a planar layout:
+  - **Layout A (Unified U-Net + Right Side Branch)**: Stack Locked SD `Enc -> Mid -> Dec` cleanly on the left with internal U-Net skips on its inner edge, and place `Trainable Copy + Zero Convs` on the right injecting horizontally leftward straight into `Locked Dec` with **0 cross-tower intersections**.
+  - **Layout B (Consumer-Centered 3-Column)**: Place `[Locked Enc+Mid] | [Locked Dec] | [Trainable Copy]` (or `[Locked Enc]` top-left, `[Locked Dec]` middle) so U-Net skips enter `Locked Dec` from the left while `Zero Conv` injections enter `Locked Dec` from the right with **0 wire crossings**, and indicate weight cloning (`\Theta_c \leftarrow \Theta`) cleanly via top/bottom or legend-coded markers.
 
-### Family 7: Foreground Gutter Zoom-In Callouts & Container Draw Order
-When macro panel `(a)` expands a highlighted block into detail inset `(b)` or `(c)`:
-1. **Draw outer panels BEFORE inner frames** inside `on background layer`:
-   ```latex
-   \begin{scope}[on background layer]
-     \node[panel, fit={(...)}] (pa) {};      % 1. Outer panel FIRST
-     \node[stagebox, fit={(...)}] (st3) {};  % 2. Inner stage frame SECOND (visible on top!)
-   \end{scope}
-   ```
-2. **Route zoom callouts on the FOREGROUND layer** (after `\end{scope}`) strictly through empty inter-panel horizontal/vertical gutters so the dotted projection never crosses downstream boxes or panel titles:
-   ```latex
-   \draw[-{Stealth[length=1.6mm,width=1.1mm]}, densely dotted, line width=0.8pt, draw=acCoralEdge]
-     (st3.south) |- (pc.west |- 0,-0.20);
-   ```
+### Family 7: State-Space / Gated Sequence Blocks & Foreground Gutter Callouts
+- **Expanding / Contracting Gated Blocks & Selective SSMs (Mamba / Gated MLP)**:
+  - Render linear channel expansion (`D → ED`) and contraction (`ED → D`) as explicit **trapezoids** (wider face on the `ED` side), embed a lightweight causal receptive-field strip inside `Causal Conv1D`, and draw a small Swish/SiLU curve glyph on gating activations.
+  - **Repeat-Block Residual Closure**: When wrapping a Pre-Norm block `u + Block(RMSNorm(u))` in a dashed `× L` container, place the `+` residual node **inside** the `× L` container so readers immediately see the residual repeats every layer.
+  - **Dimensional Operator Precision**: Use `\odot` only for same-shape Hadamard gating (`g \odot y`). For SSM state expansion (`ED -> ED×N`, where each channel independently fans out into `N` latent state tracks) draw explicit `1→N` fan-out lanes or `\otimes` broadcast; for state-to-output projection (`ED×N -> ED`, `y_t = C_t h_t`) use an inner-product / reduction operator (`\langle\cdot,\cdot\rangle` or `\Sigma_N`) rather than `\odot`.
+- **Foreground Gutter Zoom-In Callouts & Container Draw Order**:
+  When macro panel `(a)` expands a highlighted block into detail inset `(b)` or `(c)`:
+  1. **Draw outer panels BEFORE inner frames** inside `on background layer`:
+     ```latex
+     \begin{scope}[on background layer]
+       \node[panel, fit={(...)}] (pa) {};      % 1. Outer panel FIRST
+       \node[stagebox, fit={(...)}] (st3) {};  % 2. Inner stage frame SECOND (visible on top!)
+     \end{scope}
+     ```
+  2. **Route zoom callouts on the FOREGROUND layer** (after `\end{scope}`) strictly through empty inter-panel horizontal/vertical gutters so the dotted projection never crosses downstream boxes or panel titles:
+     ```latex
+     \draw[-{Stealth[length=1.6mm,width=1.1mm]}, densely dotted, line width=0.8pt, draw=acCoralEdge]
+       (st3.south) |- (pc.west |- 0,-0.20);
+     ```
 
 ---
 
